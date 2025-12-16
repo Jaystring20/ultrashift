@@ -66,14 +66,12 @@ export function FeaturedProgramSection() {
               </div>
 
               {/* Visual - Flier Image */}
-              <div className="relative h-80 lg:h-auto min-h-[450px] overflow-hidden order-1 lg:order-2">
+              <div className="relative flex items-center justify-center bg-secondary/30 p-4 md:p-6 order-1 lg:order-2">
                 <img 
                   src={coachingFlier} 
                   alt="2026 Group Coaching Experience - A 12-Week Transformational Journey"
-                  className="w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
+                  className="w-full h-auto max-h-[500px] md:max-h-[600px] object-contain rounded-lg shadow-elegant transition-transform duration-700 hover:scale-[1.02]"
                 />
-                {/* Overlay gradient */}
-                <div className="absolute inset-0 bg-gradient-to-r from-background/20 via-transparent to-transparent lg:bg-gradient-to-l" />
               </div>
             </div>
           </CardContent>
