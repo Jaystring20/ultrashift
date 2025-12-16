@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Calendar, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import coachingFlier from "@/assets/2026-coaching-flier.jpg";
 
 export function FeaturedProgramSection() {
   return (
@@ -52,20 +53,13 @@ export function FeaturedProgramSection() {
                 </div>
               </div>
 
-              {/* Visual */}
-              <div className="relative h-64 lg:h-auto bg-gradient-to-br from-brand-green/20 via-brand-blue/20 to-brand-yellow/20 flex items-center justify-center">
-                <div className="text-center p-8">
-                  <div className="text-6xl font-bold mb-2">2026</div>
-                  <div className="text-xl font-semibold text-muted-foreground">
-                    Clarity • Alignment • Acceleration
-                  </div>
-                </div>
-                
-                {/* Decorative elements */}
-                <div className="absolute top-8 left-8 w-4 h-20 bg-brand-green/60 rounded-full" />
-                <div className="absolute top-16 left-16 w-4 h-16 bg-brand-blue/60 rounded-full" />
-                <div className="absolute bottom-8 right-8 w-4 h-20 bg-brand-red/60 rounded-full" />
-                <div className="absolute bottom-16 right-16 w-4 h-16 bg-brand-yellow/60 rounded-full" />
+              {/* Visual - Flier Image */}
+              <div className="relative h-64 lg:h-auto min-h-[400px] overflow-hidden">
+                <img 
+                  src={coachingFlier} 
+                  alt="2026 Group Coaching Experience - A 12-Week Transformational Journey"
+                  className="w-full h-full object-cover object-center"
+                />
               </div>
             </div>
           </CardContent>
