@@ -33,7 +33,7 @@ export function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-1">
             <Link to="/" className="inline-block mb-6 group">
-              <span className="font-heading font-bold text-2xl transition-all duration-300 group-hover:text-brand-yellow">
+              <span className="font-heading font-bold text-2xl transition-all duration-300 group-hover:text-brand-yellow whitespace-nowrap">
                 Ultra Shift
               </span>
             </Link>
@@ -152,7 +152,7 @@ export function Footer() {
         <div className="mt-16 pt-8 border-t border-primary-foreground/10">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-primary-foreground/50 text-sm">
-              © {new Date().getFullYear()} Ultra Shift Limited. All rights reserved.
+              © {new Date().getFullYear()} <span className="whitespace-nowrap">Ultra Shift</span> Limited. All rights reserved.
             </p>
             <div className="flex items-center gap-6 text-sm">
               <Link
