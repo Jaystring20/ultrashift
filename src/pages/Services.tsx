@@ -62,11 +62,20 @@ const Services = () => {
   return (
     <Layout>
       {/* Hero */}
-      <section className="section-padding bg-secondary/30">
-        <div className="container-wide">
+      <section className="section-padding relative overflow-hidden">
+        {/* Background decorations */}
+        <div className="absolute inset-0 bg-gradient-to-br from-secondary/50 via-transparent to-brand-blue/5 pointer-events-none" />
+        <div className="absolute top-20 right-20 w-72 h-72 bg-brand-green/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-10 left-10 w-60 h-60 bg-brand-blue/10 rounded-full blur-3xl pointer-events-none" />
+        
+        <div className="container-wide relative">
           <div className="max-w-3xl">
-            <h1 className="mb-6">Our Services</h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass-card text-sm font-medium mb-6 border border-brand-blue/20 animate-fade-in">
+              <span className="w-2 h-2 rounded-full bg-brand-blue animate-pulse" />
+              What We Do
+            </div>
+            <h1 className="mb-6 animate-fade-in" style={{ animationDelay: "100ms" }}>Our Services</h1>
+            <p className="text-xl text-muted-foreground leading-relaxed animate-fade-in" style={{ animationDelay: "200ms" }}>
               Comprehensive transformation solutions designed to bring clarity to complexity, 
               optimize performance, and drive sustainable success across every dimension of 
               your business and life.
@@ -79,8 +88,10 @@ const Services = () => {
       <PillarsSection />
 
       {/* All Services Grid */}
-      <section className="section-padding">
-        <div className="container-wide">
+      <section className="section-padding relative">
+        <div className="absolute inset-0 bg-gradient-to-t from-secondary/20 to-transparent pointer-events-none" />
+        
+        <div className="container-wide relative">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <h2 className="mb-4">Detailed Service Offerings</h2>
             <p className="text-lg text-muted-foreground">
@@ -92,20 +103,25 @@ const Services = () => {
             {services.map((service, index) => (
               <Card
                 key={service.href}
-                className="group border-border/50 bg-card/70 backdrop-blur-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                className="group glass-card border-border/50 hover:shadow-elegant transition-all duration-500 hover:-translate-y-2 animate-fade-in"
+                style={{ animationDelay: `${index * 100}ms` }}
               >
-                <CardHeader>
-                  <div className={`w-12 h-12 rounded-xl bg-${service.color}/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                    <service.icon className={`h-6 w-6 text-${service.color}`} />
+                <CardHeader className="pb-4">
+                  <div className={`w-14 h-14 rounded-2xl bg-${service.color}/10 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500`}>
+                    <service.icon className={`h-7 w-7 text-${service.color}`} />
                   </div>
-                  <CardTitle className="text-lg">{service.title}</CardTitle>
-                  <CardDescription>{service.description}</CardDescription>
+                  <CardTitle className="text-xl group-hover:text-brand-blue transition-colors duration-300">
+                    {service.title}
+                  </CardTitle>
+                  <CardDescription className="text-base leading-relaxed">
+                    {service.description}
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button asChild variant="ghost" className="group/btn p-0 h-auto">
+                  <Button asChild variant="ghost" className="group/btn p-0 h-auto text-brand-blue hover:text-brand-green transition-colors">
                     <Link to={service.href} className="flex items-center gap-2">
                       Learn More
-                      <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-2" />
                     </Link>
                   </Button>
                 </CardContent>

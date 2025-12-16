@@ -60,11 +60,20 @@ const Contact = () => {
   return (
     <Layout>
       {/* Hero */}
-      <section className="section-padding bg-secondary/30">
-        <div className="container-wide">
+      <section className="section-padding relative overflow-hidden">
+        {/* Background decorations */}
+        <div className="absolute inset-0 bg-gradient-to-br from-secondary/50 via-transparent to-brand-green/5 pointer-events-none" />
+        <div className="absolute top-20 right-20 w-72 h-72 bg-brand-blue/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-10 left-10 w-60 h-60 bg-brand-green/10 rounded-full blur-3xl pointer-events-none" />
+        
+        <div className="container-wide relative">
           <div className="max-w-3xl">
-            <h1 className="mb-6">Get in Touch</h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass-card text-sm font-medium mb-6 border border-brand-green/20 animate-fade-in">
+              <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse" />
+              Get Started
+            </div>
+            <h1 className="mb-6 animate-fade-in" style={{ animationDelay: "100ms" }}>Get in Touch</h1>
+            <p className="text-xl text-muted-foreground leading-relaxed animate-fade-in" style={{ animationDelay: "200ms" }}>
               Ready to shift to clarity and elevate your performance? We'd love to hear from you. 
               Reach out to discuss your challenges and explore how we can help.
             </p>
@@ -73,22 +82,22 @@ const Contact = () => {
       </section>
 
       {/* Contact Content */}
-      <section className="section-padding">
+      <section className="section-padding relative">
         <div className="container-wide">
           <div className="grid lg:grid-cols-3 gap-8 lg:gap-12">
             {/* Contact Info */}
             <div className="space-y-6">
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
+              <Card className="glass-card border-border/50 hover:shadow-elegant transition-all duration-300 group">
                 <CardContent className="p-6">
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-brand-blue/10 flex items-center justify-center flex-shrink-0">
+                    <div className="w-14 h-14 rounded-2xl bg-brand-blue/10 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300">
                       <Mail className="h-6 w-6 text-brand-blue" />
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-1">Email</h4>
+                      <h4 className="font-semibold text-lg mb-1">Email</h4>
                       <a
                         href="mailto:Folucounsellor@gmail.com"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="text-muted-foreground hover:text-brand-blue transition-colors"
                       >
                         Folucounsellor@gmail.com
                       </a>
@@ -97,17 +106,17 @@ const Contact = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
+              <Card className="glass-card border-border/50 hover:shadow-elegant transition-all duration-300 group">
                 <CardContent className="p-6">
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-brand-green/10 flex items-center justify-center flex-shrink-0">
+                    <div className="w-14 h-14 rounded-2xl bg-brand-green/10 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300">
                       <Phone className="h-6 w-6 text-brand-green" />
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-1">Phone</h4>
+                      <h4 className="font-semibold text-lg mb-1">Phone</h4>
                       <a
                         href="tel:+2348035824748"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
+                        className="text-muted-foreground hover:text-brand-green transition-colors"
                       >
                         +234 803 582 4748
                       </a>
@@ -116,15 +125,15 @@ const Contact = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
+              <Card className="glass-card border-border/50 hover:shadow-elegant transition-all duration-300 group">
                 <CardContent className="p-6">
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-brand-red/10 flex items-center justify-center flex-shrink-0">
+                    <div className="w-14 h-14 rounded-2xl bg-brand-red/10 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300">
                       <MapPin className="h-6 w-6 text-brand-red" />
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-1">Office</h4>
-                      <p className="text-muted-foreground text-sm">
+                      <h4 className="font-semibold text-lg mb-1">Office</h4>
+                      <p className="text-muted-foreground text-sm leading-relaxed">
                         House 16, Road J, Forthright Garden Estate, Magboro, Ogun State, Nigeria
                       </p>
                     </div>
@@ -133,10 +142,10 @@ const Contact = () => {
               </Card>
 
               {/* Calendly Embed Placeholder */}
-              <Card className="border-border/50 bg-gradient-to-br from-brand-blue/5 to-brand-green/5">
+              <Card className="glass-card border-brand-yellow/30 bg-gradient-to-br from-brand-yellow/5 to-brand-blue/5 hover:shadow-elegant transition-all duration-300">
                 <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-brand-yellow/10 flex items-center justify-center">
+                  <div className="flex items-center gap-4">
+                    <div className="w-14 h-14 rounded-2xl bg-brand-yellow/10 flex items-center justify-center">
                       <Calendar className="h-6 w-6 text-brand-yellow" />
                     </div>
                     <div>
@@ -148,7 +157,7 @@ const Contact = () => {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <Button asChild className="w-full">
+                  <Button asChild className="w-full shadow-elegant hover:shadow-brand transition-all duration-300">
                     <a
                       href="https://calendly.com"
                       target="_blank"
@@ -163,18 +172,18 @@ const Contact = () => {
 
             {/* Contact Form */}
             <div className="lg:col-span-2">
-              <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
-                <CardHeader>
-                  <CardTitle>Send us a Message</CardTitle>
-                  <CardDescription>
+              <Card className="glass-card border-border/50 shadow-elegant">
+                <CardHeader className="pb-6">
+                  <CardTitle className="text-2xl">Send us a Message</CardTitle>
+                  <CardDescription className="text-base">
                     Fill out the form below and we'll get back to you within 24-48 hours.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="grid sm:grid-cols-2 gap-5">
                       <div className="space-y-2">
-                        <Label htmlFor="name">Full Name *</Label>
+                        <Label htmlFor="name" className="text-sm font-medium">Full Name *</Label>
                         <Input
                           id="name"
                           required
@@ -183,10 +192,11 @@ const Contact = () => {
                             setFormData({ ...formData, name: e.target.value })
                           }
                           placeholder="Your full name"
+                          className="h-12 bg-background/50 border-border/50 focus:border-brand-blue transition-colors"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="email">Email Address *</Label>
+                        <Label htmlFor="email" className="text-sm font-medium">Email Address *</Label>
                         <Input
                           id="email"
                           type="email"
@@ -196,13 +206,14 @@ const Contact = () => {
                             setFormData({ ...formData, email: e.target.value })
                           }
                           placeholder="you@example.com"
+                          className="h-12 bg-background/50 border-border/50 focus:border-brand-blue transition-colors"
                         />
                       </div>
                     </div>
 
-                    <div className="grid sm:grid-cols-2 gap-4">
+                    <div className="grid sm:grid-cols-2 gap-5">
                       <div className="space-y-2">
-                        <Label htmlFor="phone">Phone Number</Label>
+                        <Label htmlFor="phone" className="text-sm font-medium">Phone Number</Label>
                         <Input
                           id="phone"
                           type="tel"
@@ -211,10 +222,11 @@ const Contact = () => {
                             setFormData({ ...formData, phone: e.target.value })
                           }
                           placeholder="+234 xxx xxx xxxx"
+                          className="h-12 bg-background/50 border-border/50 focus:border-brand-blue transition-colors"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="company">Company/Organization</Label>
+                        <Label htmlFor="company" className="text-sm font-medium">Company/Organization</Label>
                         <Input
                           id="company"
                           value={formData.company}
@@ -222,22 +234,23 @@ const Contact = () => {
                             setFormData({ ...formData, company: e.target.value })
                           }
                           placeholder="Your company name"
+                          className="h-12 bg-background/50 border-border/50 focus:border-brand-blue transition-colors"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="service">Service Interest *</Label>
+                      <Label htmlFor="service" className="text-sm font-medium">Service Interest *</Label>
                       <Select
                         value={formData.service}
                         onValueChange={(value) =>
                           setFormData({ ...formData, service: value })
                         }
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="h-12 bg-background/50 border-border/50 focus:border-brand-blue">
                           <SelectValue placeholder="Select a service" />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="glass-panel border-border/50">
                           {services.map((service) => (
                             <SelectItem key={service} value={service}>
                               {service}
@@ -248,7 +261,7 @@ const Contact = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="message">Message *</Label>
+                      <Label htmlFor="message" className="text-sm font-medium">Message *</Label>
                       <Textarea
                         id="message"
                         required
@@ -258,10 +271,16 @@ const Contact = () => {
                           setFormData({ ...formData, message: e.target.value })
                         }
                         placeholder="Tell us about your challenges and what you're looking to achieve..."
+                        className="bg-background/50 border-border/50 focus:border-brand-blue transition-colors resize-none"
                       />
                     </div>
 
-                    <Button type="submit" size="lg" disabled={isSubmitting} className="w-full sm:w-auto">
+                    <Button 
+                      type="submit" 
+                      size="lg" 
+                      disabled={isSubmitting} 
+                      className="w-full sm:w-auto shadow-elegant hover:shadow-brand transition-all duration-300"
+                    >
                       {isSubmitting ? (
                         "Sending..."
                       ) : (

@@ -21,31 +21,42 @@ const company = [
 
 export function Footer() {
   return (
-    <footer className="bg-primary text-primary-foreground">
-      <div className="container-wide section-padding">
+    <footer className="relative bg-primary text-primary-foreground overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-blue/10 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 bg-brand-green/10 rounded-full blur-3xl" />
+      </div>
+
+      <div className="container-wide section-padding relative">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
           {/* Brand Column */}
           <div className="lg:col-span-1">
-            <Link to="/" className="inline-block mb-6">
-              <span className="font-heading font-bold text-2xl">Ultra Shift</span>
+            <Link to="/" className="inline-block mb-6 group">
+              <span className="font-heading font-bold text-2xl transition-all duration-300 group-hover:text-brand-yellow">
+                Ultra Shift
+              </span>
             </Link>
-            <p className="text-primary-foreground/80 mb-6 leading-relaxed">
+            <p className="text-primary-foreground/80 mb-6 leading-relaxed text-sm">
               Empowering businesses and individuals to achieve unparalleled performance through clarity, structured systems, and optimized strategies.
             </p>
-            <p className="text-sm font-semibold italic text-primary-foreground/90">
+            <p className="text-sm font-semibold italic text-brand-yellow">
               "Shift to Clarity. Elevate Performance."
             </p>
           </div>
 
           {/* Services Column */}
           <div>
-            <h4 className="font-heading font-semibold text-lg mb-6">Services</h4>
+            <h4 className="font-heading font-semibold text-lg mb-6 flex items-center gap-2">
+              <span className="w-1 h-5 bg-brand-green rounded-full" />
+              Services
+            </h4>
             <ul className="space-y-3">
               {services.map((service) => (
                 <li key={service.href}>
                   <Link
                     to={service.href}
-                    className="text-primary-foreground/70 hover:text-primary-foreground transition-colors text-sm"
+                    className="text-primary-foreground/70 hover:text-primary-foreground hover:translate-x-1 transition-all duration-300 text-sm inline-block"
                   >
                     {service.name}
                   </Link>
@@ -56,13 +67,16 @@ export function Footer() {
 
           {/* Company Column */}
           <div>
-            <h4 className="font-heading font-semibold text-lg mb-6">Company</h4>
+            <h4 className="font-heading font-semibold text-lg mb-6 flex items-center gap-2">
+              <span className="w-1 h-5 bg-brand-blue rounded-full" />
+              Company
+            </h4>
             <ul className="space-y-3">
               {company.map((item) => (
                 <li key={item.href}>
                   <Link
                     to={item.href}
-                    className="text-primary-foreground/70 hover:text-primary-foreground transition-colors text-sm"
+                    className="text-primary-foreground/70 hover:text-primary-foreground hover:translate-x-1 transition-all duration-300 text-sm inline-block"
                   >
                     {item.name}
                   </Link>
@@ -73,23 +87,26 @@ export function Footer() {
 
           {/* Contact Column */}
           <div>
-            <h4 className="font-heading font-semibold text-lg mb-6">Contact Us</h4>
+            <h4 className="font-heading font-semibold text-lg mb-6 flex items-center gap-2">
+              <span className="w-1 h-5 bg-brand-red rounded-full" />
+              Contact Us
+            </h4>
             <ul className="space-y-4">
               <li>
                 <a
                   href="mailto:Folucounsellor@gmail.com"
-                  className="flex items-start gap-3 text-primary-foreground/70 hover:text-primary-foreground transition-colors text-sm"
+                  className="flex items-start gap-3 text-primary-foreground/70 hover:text-primary-foreground transition-all duration-300 text-sm group"
                 >
-                  <Mail className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                  <Mail className="h-5 w-5 flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
                   <span>Folucounsellor@gmail.com</span>
                 </a>
               </li>
               <li>
                 <a
                   href="tel:+2348035824748"
-                  className="flex items-start gap-3 text-primary-foreground/70 hover:text-primary-foreground transition-colors text-sm"
+                  className="flex items-start gap-3 text-primary-foreground/70 hover:text-primary-foreground transition-all duration-300 text-sm group"
                 >
-                  <Phone className="h-5 w-5 flex-shrink-0 mt-0.5" />
+                  <Phone className="h-5 w-5 flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
                   <span>+234 803 582 4748</span>
                 </a>
               </li>
@@ -102,12 +119,12 @@ export function Footer() {
             </ul>
 
             {/* Social Links */}
-            <div className="flex items-center gap-4 mt-6">
+            <div className="flex items-center gap-3 mt-8">
               <a
                 href="https://linkedin.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-full bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                className="w-10 h-10 rounded-xl bg-primary-foreground/10 hover:bg-brand-blue/30 flex items-center justify-center transition-all duration-300 hover:scale-110"
               >
                 <Linkedin className="h-5 w-5" />
               </a>
@@ -115,7 +132,7 @@ export function Footer() {
                 href="https://instagram.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-full bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                className="w-10 h-10 rounded-xl bg-primary-foreground/10 hover:bg-brand-red/30 flex items-center justify-center transition-all duration-300 hover:scale-110"
               >
                 <Instagram className="h-5 w-5" />
               </a>
@@ -123,7 +140,7 @@ export function Footer() {
                 href="https://facebook.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-full bg-primary-foreground/10 hover:bg-primary-foreground/20 transition-colors"
+                className="w-10 h-10 rounded-xl bg-primary-foreground/10 hover:bg-brand-blue/30 flex items-center justify-center transition-all duration-300 hover:scale-110"
               >
                 <Facebook className="h-5 w-5" />
               </a>
@@ -132,21 +149,21 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-16 pt-8 border-t border-primary-foreground/20">
+        <div className="mt-16 pt-8 border-t border-primary-foreground/10">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-primary-foreground/60 text-sm">
+            <p className="text-primary-foreground/50 text-sm">
               © {new Date().getFullYear()} Ultra Shift Limited. All rights reserved.
             </p>
             <div className="flex items-center gap-6 text-sm">
               <Link
                 to="/privacy"
-                className="text-primary-foreground/60 hover:text-primary-foreground transition-colors"
+                className="text-primary-foreground/50 hover:text-primary-foreground transition-colors"
               >
                 Privacy Policy
               </Link>
               <Link
                 to="/terms"
-                className="text-primary-foreground/60 hover:text-primary-foreground transition-colors"
+                className="text-primary-foreground/50 hover:text-primary-foreground transition-colors"
               >
                 Terms of Service
               </Link>
