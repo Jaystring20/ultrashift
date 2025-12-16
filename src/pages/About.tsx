@@ -3,6 +3,7 @@ import { CTASection } from "@/components/sections/CTASection";
 import { ValuesSection } from "@/components/sections/ValuesSection";
 import { CheckCircle2, Target, Eye, Award } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import dotunImage from "@/assets/dotun-oyawoye.jpeg";
 
 const milestones = [
   "15+ years of corporate and coaching experience",
@@ -70,23 +71,25 @@ const About = () => {
             {/* Image */}
             <div className="relative order-2 lg:order-1">
               <div className="aspect-[4/5] rounded-2xl bg-gradient-to-br from-primary/10 via-secondary to-transparent overflow-hidden">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center p-8">
-                    <div className="w-48 h-48 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-6">
-                      <span className="text-5xl font-bold text-primary">PDot</span>
-                    </div>
-                    <p className="font-bold text-2xl mb-1">Dotun Oyewoye</p>
-                    <p className="text-muted-foreground">Founder & CEO</p>
-                  </div>
-                </div>
+                <img 
+                  src={dotunImage} 
+                  alt="Dotun Oyewoye (PDot) - Founder & CEO of Ultra Shift Limited"
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+              
+              {/* Name card overlay */}
+              <div className="absolute bottom-6 left-6 right-6 bg-background/90 backdrop-blur-sm rounded-xl p-4 shadow-elegant">
+                <p className="font-bold text-xl mb-1">Dotun Oyewoye</p>
+                <p className="text-muted-foreground">Founder & CEO</p>
+              </div>
 
-                {/* Decorative bars */}
-                <div className="absolute bottom-8 left-8 flex gap-3">
-                  <div className="w-4 h-20 bg-brand-green rounded-full" />
-                  <div className="w-4 h-16 bg-brand-blue rounded-full" />
-                  <div className="w-4 h-24 bg-brand-red rounded-full" />
-                  <div className="w-4 h-18 bg-brand-yellow rounded-full" />
-                </div>
+              {/* Decorative bars */}
+              <div className="absolute -bottom-4 -right-4 flex gap-3">
+                <div className="w-4 h-20 bg-brand-green rounded-full" />
+                <div className="w-4 h-16 bg-brand-blue rounded-full" />
+                <div className="w-4 h-24 bg-brand-red rounded-full" />
+                <div className="w-4 h-18 bg-brand-yellow rounded-full" />
               </div>
             </div>
 
