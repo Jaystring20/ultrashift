@@ -140,12 +140,13 @@ export function Header() {
           </div>
 
           {/* Right side actions */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 md:gap-3">
+            {/* Theme toggle - visible on all screens */}
             <Button 
               variant="ghost" 
               size="icon" 
               onClick={toggleTheme} 
-              className="hidden md:flex hover:bg-secondary/50 transition-all duration-300 rounded-lg"
+              className="hover:bg-secondary/50 transition-all duration-300 rounded-lg"
             >
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
@@ -168,7 +169,7 @@ export function Header() {
 
         {/* Mobile Navigation */}
         {isOpen && (
-          <div className="lg:hidden py-6 border-t border-border/30 animate-fade-in">
+          <div className="lg:hidden py-6 border-t border-border/30 animate-fade-in bg-background/95 backdrop-blur-md -mx-4 px-4 sm:-mx-6 sm:px-6 shadow-lg">
             <div className="flex flex-col gap-2">
               {navigation.map((item) => (
                 <Link 
@@ -186,9 +187,6 @@ export function Header() {
                 </Link>
               ))}
               <div className="flex items-center gap-3 px-4 pt-6 border-t border-border/30 mt-4">
-                <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-lg">
-                  {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                </Button>
                 <Button asChild className="flex-1 shadow-elegant">
                   <Link to="/contact" onClick={() => setIsOpen(false)}>
                     Book Discovery Call
