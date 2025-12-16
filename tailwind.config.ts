@@ -66,8 +66,11 @@ export default {
         },
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        heading: ["Inter", "system-ui", "sans-serif"],
+        sans: ['"DM Sans"', "system-ui", "sans-serif"],
+        heading: ['"Instrument Sans"', '"DM Sans"', "system-ui", "sans-serif"],
+      },
+      spacing: {
+        '18': '4.5rem',
       },
       borderRadius: {
         lg: "var(--radius)",
