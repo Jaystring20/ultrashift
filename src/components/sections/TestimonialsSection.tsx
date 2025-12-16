@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 const testimonials = [
   {
-    quote: "Ultra Shift transformed how we approach strategic planning. Their clarity-first methodology helped us identify blind spots we didn't know existed and create actionable roadmaps.",
+    quote: "Ultrashift transformed how we approach strategic planning. Their clarity-first methodology helped us identify blind spots we didn't know existed and create actionable roadmaps.",
     author: "Adebayo Johnson",
     role: "CEO, TechForward Nigeria",
     rating: 5,

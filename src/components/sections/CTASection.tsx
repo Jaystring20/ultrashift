@@ -14,7 +14,7 @@ interface CTASectionProps {
 
 export function CTASection({
   title = "Ready to Transform Your Business?",
-  description = "Book a complimentary discovery call to discuss your challenges and explore how Ultra Shift can help you achieve clarity and elevate performance.",
+  description = "Book a complimentary discovery call to discuss your challenges and explore how Ultrashift can help you achieve clarity and elevate performance.",
   primaryText = "Book Discovery Call",
   primaryHref = "/contact",
   secondaryText = "Explore Services",
