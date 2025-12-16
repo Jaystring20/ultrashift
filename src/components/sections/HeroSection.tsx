@@ -38,7 +38,6 @@ export function HeroSection() {
           className="absolute bottom-[-30%] left-[-10%] w-[600px] h-[600px] bg-gradient-radial from-brand-green/6 via-transparent to-transparent rounded-full transition-transform duration-100"
           style={{ transform: `translateY(${scrollY * 0.15}px) translateX(${scrollY * 0.03}px)` }}
         />
-        {/* Additional subtle orb */}
         <div 
           className="absolute top-[40%] left-[60%] w-[400px] h-[400px] bg-gradient-radial from-brand-yellow/5 via-transparent to-transparent rounded-full transition-transform duration-100"
           style={{ transform: `translateY(${scrollY * 0.35}px)` }}
@@ -70,10 +69,10 @@ export function HeroSection() {
           {/* Eyebrow */}
           <div className="flex items-center gap-3 mb-8 opacity-0 animate-fade-in">
             <div className="flex gap-1">
-              <div className="w-2 h-2 rounded-full bg-brand-green" />
-              <div className="w-2 h-2 rounded-full bg-brand-blue" />
-              <div className="w-2 h-2 rounded-full bg-brand-red" />
-              <div className="w-2 h-2 rounded-full bg-brand-yellow" />
+              <div className="w-2 h-2 rounded-full bg-brand-green animate-pulse-soft" />
+              <div className="w-2 h-2 rounded-full bg-brand-blue animate-pulse-soft" style={{ animationDelay: "0.2s" }} />
+              <div className="w-2 h-2 rounded-full bg-brand-red animate-pulse-soft" style={{ animationDelay: "0.4s" }} />
+              <div className="w-2 h-2 rounded-full bg-brand-yellow animate-pulse-soft" style={{ animationDelay: "0.6s" }} />
             </div>
             <div className="h-px w-12 bg-border" />
             <span className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
@@ -84,21 +83,48 @@ export function HeroSection() {
           {/* Headline */}
           <h1 className="text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold tracking-tight mb-8">
             <span className="block opacity-0 animate-fade-in animate-delay-100">
-              Shift to Clarity.
+              Shift to{" "}
+              <span className="relative inline-block group cursor-pointer">
+                <span className="relative z-10 text-brand-blue transition-all duration-300 group-hover:text-brand-green">
+                  Clarity
+                </span>
+                <span className="absolute -bottom-1 left-0 right-0 h-3 bg-brand-blue/20 -z-10 skew-x-[-12deg] transition-all duration-300 group-hover:bg-brand-green/30 group-hover:h-4 group-hover:-bottom-2" />
+              </span>
+              .
             </span>
             <span className="block mt-2 opacity-0 animate-blur-in animate-delay-200">
-              <span className="relative">
-                Elevate
-                <span className="absolute -bottom-2 left-0 right-0 h-3 bg-brand-blue/20 -z-10 skew-x-[-12deg]" />
+              <span className="relative inline-block group cursor-pointer">
+                <span className="relative z-10 text-brand-green transition-all duration-300 group-hover:text-brand-blue">
+                  Elevate
+                </span>
+                <span className="absolute -bottom-1 left-0 right-0 h-3 bg-brand-green/20 -z-10 skew-x-[-12deg] transition-all duration-300 group-hover:bg-brand-blue/30 group-hover:h-4 group-hover:-bottom-2" />
               </span>
-              {" "}Performance.
+              {" "}
+              <span className="relative inline-block group cursor-pointer">
+                <span className="relative z-10 text-brand-yellow transition-all duration-300 group-hover:text-brand-red">
+                  Performance
+                </span>
+                <span className="absolute -bottom-1 left-0 right-0 h-3 bg-brand-yellow/20 -z-10 skew-x-[-12deg] transition-all duration-300 group-hover:bg-brand-red/30 group-hover:h-4 group-hover:-bottom-2" />
+              </span>
+              .
             </span>
           </h1>
 
           {/* Subheadline */}
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-12 leading-relaxed opacity-0 animate-fade-in animate-delay-300">
-            Your partner for End-to-End Management, Operations, and Life Transformation. 
-            We bridge the gap between where you are and where you are destined to be.
+            Your partner for{" "}
+            <span className="text-foreground font-medium hover:text-brand-blue transition-colors duration-300 cursor-default">
+              End-to-End Management
+            </span>
+            ,{" "}
+            <span className="text-foreground font-medium hover:text-brand-green transition-colors duration-300 cursor-default">
+              Operations
+            </span>
+            , and{" "}
+            <span className="text-foreground font-medium hover:text-brand-yellow transition-colors duration-300 cursor-default">
+              Life Transformation
+            </span>
+            . We bridge the gap between where you are and where you are destined to be.
           </p>
 
           {/* CTAs */}
@@ -119,17 +145,21 @@ export function HeroSection() {
           {/* Stats row */}
           <div className="flex flex-wrap gap-12 pt-8 border-t border-border/40 opacity-0 animate-fade-in animate-delay-500">
             {[
-              { value: "100+", label: "Organizations Transformed" },
-              { value: "12+", label: "Years Experience" },
-              { value: "3", label: "Core Pillars" },
+              { value: "100+", label: "Organizations Transformed", color: "brand-green" },
+              { value: "12+", label: "Years Experience", color: "brand-blue" },
+              { value: "3", label: "Core Pillars", color: "brand-yellow" },
             ].map((stat, index) => (
               <div 
                 key={stat.label} 
-                className="opacity-0 animate-fade-in"
+                className="group cursor-default opacity-0 animate-fade-in"
                 style={{ animationDelay: `${600 + index * 100}ms` }}
               >
-                <div className="text-3xl md:text-4xl font-bold tracking-tight">{stat.value}</div>
-                <div className="text-sm text-muted-foreground mt-1">{stat.label}</div>
+                <div className={`text-3xl md:text-4xl font-bold tracking-tight transition-colors duration-300 group-hover:text-${stat.color}`}>
+                  {stat.value}
+                </div>
+                <div className="text-sm text-muted-foreground mt-1 transition-colors duration-300 group-hover:text-foreground">
+                  {stat.label}
+                </div>
               </div>
             ))}
           </div>
