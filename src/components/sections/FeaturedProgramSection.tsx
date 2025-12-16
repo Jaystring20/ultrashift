@@ -3,8 +3,31 @@ import { ArrowRight, Calendar, Users, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import coachingFlier from "@/assets/2026-coaching-flier.jpg";
+import { useState, useEffect } from "react";
 
 export function FeaturedProgramSection() {
+  const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  useEffect(() => {
+    const targetDate = new Date("2026-01-20T09:00:00").getTime();
+
+    const interval = setInterval(() => {
+      const now = new Date().getTime();
+      const distance = targetDate - now;
+
+      if (distance > 0) {
+        setCountdown({
+          days: Math.floor(distance / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)),
+          minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
+          seconds: Math.floor((distance % (1000 * 60)) / 1000),
+        });
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <section className="section-padding relative overflow-hidden">
       {/* Background gradient */}
@@ -76,6 +99,26 @@ export function FeaturedProgramSection() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Bold Countdown Timer */}
+        <div className="mt-10 text-center">
+          <p className="text-lg font-semibold text-muted-foreground mb-4 uppercase tracking-wider">Program Starts In</p>
+          <div className="flex justify-center gap-4 md:gap-8">
+            {[
+              { value: countdown.days, label: "Days" },
+              { value: countdown.hours, label: "Hours" },
+              { value: countdown.minutes, label: "Minutes" },
+              { value: countdown.seconds, label: "Seconds" },
+            ].map((item) => (
+              <div key={item.label} className="flex flex-col items-center">
+                <div className="w-16 h-16 md:w-24 md:h-24 rounded-xl bg-gradient-to-br from-brand-blue to-brand-green flex items-center justify-center shadow-elegant">
+                  <span className="text-2xl md:text-4xl font-bold text-white">{item.value}</span>
+                </div>
+                <span className="mt-2 text-xs md:text-sm font-medium text-muted-foreground uppercase tracking-wide">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );
