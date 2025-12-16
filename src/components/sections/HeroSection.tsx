@@ -84,12 +84,9 @@ export function HeroSection() {
           <h1 className="text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold tracking-tight mb-8">
             <span className="block opacity-0 animate-fade-in animate-delay-100">
               Shift to{" "}
-              <span className="relative inline-block group cursor-pointer">
+              <span className="relative inline-block group cursor-pointer whitespace-nowrap">
                 <span className="relative z-10 text-brand-blue transition-all duration-300 group-hover:text-brand-green">
-                  Clarity
-                </span>
-                <span className="absolute -bottom-1 left-0 right-0 h-3 bg-brand-blue/20 -z-10 skew-x-[-12deg] transition-all duration-300 group-hover:bg-brand-green/30 group-hover:h-4 group-hover:-bottom-2" />
-              </span>.
+                  Clarity</span><span className="absolute -bottom-1 left-0 right-0 h-3 bg-brand-blue/20 -z-10 skew-x-[-12deg] transition-all duration-300 group-hover:bg-brand-green/30 group-hover:h-4 group-hover:-bottom-2" />.</span>
             </span>
             <span className="block mt-2 opacity-0 animate-blur-in animate-delay-200">
               <span className="relative inline-block group cursor-pointer">
