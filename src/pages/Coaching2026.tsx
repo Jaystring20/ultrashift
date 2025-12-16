@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
+import dotunImage from "@/assets/dotun-oyawoye.jpeg";
 
 const phases = [
   {
@@ -286,27 +287,40 @@ const Coaching2026 = () => {
       </section>
 
       {/* Your Guide - PDot */}
-      <section className="section-padding">
-        <div className="container-wide">
+      <section className="section-padding relative overflow-hidden">
+        {/* Background */}
+        <div className="absolute inset-0 gradient-mesh opacity-30" />
+        
+        <div className="container-wide relative z-10">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="relative">
-              <div className="aspect-square rounded-2xl bg-gradient-to-br from-primary/10 via-secondary to-transparent overflow-hidden">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center p-8">
-                    <div className="w-40 h-40 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-6">
-                      <span className="text-4xl font-bold text-primary">PDot</span>
-                    </div>
-                    <p className="font-bold text-xl mb-1">Dotun Oyewoye</p>
-                    <p className="text-muted-foreground">Your Guide</p>
-                  </div>
-                </div>
+            <div className="relative opacity-0 animate-fade-in-left">
+              <div className="aspect-[4/5] rounded-3xl overflow-hidden glass-panel p-2">
+                <img 
+                  src={dotunImage} 
+                  alt="Dotun Oyewoye (PDot) - Your Guide for the 2026 Group Coaching Experience"
+                  className="w-full h-full object-cover object-top rounded-2xl"
+                />
+              </div>
+              
+              {/* Name card overlay */}
+              <div className="absolute bottom-8 left-8 right-8 glass-card-strong rounded-2xl p-5">
+                <p className="font-bold text-xl mb-1">Dotun Oyewoye</p>
+                <p className="text-muted-foreground">Your Guide</p>
+              </div>
+
+              {/* Decorative bars */}
+              <div className="absolute -bottom-4 -right-4 flex gap-2 brand-bars">
+                <div className="h-20 animate-float" style={{ animationDelay: "0s" }} />
+                <div className="h-16 animate-float" style={{ animationDelay: "0.3s" }} />
+                <div className="h-24 animate-float" style={{ animationDelay: "0.6s" }} />
+                <div className="h-14 animate-float" style={{ animationDelay: "0.9s" }} />
               </div>
             </div>
 
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-blue/10 text-brand-blue text-sm font-medium mb-6">
-                <Award className="h-4 w-4" />
-                Meet Your Guide
+            <div className="opacity-0 animate-fade-in-right">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
+                <Award className="h-4 w-4 text-brand-yellow" />
+                <span className="text-sm font-medium">Meet Your Guide</span>
               </div>
 
               <h2 className="mb-6">Dotun Oyewoye (PDot)</h2>
@@ -316,18 +330,24 @@ const Coaching2026 = () => {
                 PDot has helped hundreds of individuals and organizations achieve breakthrough results.
               </p>
 
-              <blockquote className="border-l-4 border-brand-blue pl-6 italic text-lg mb-8">
-                "Success begins with clarity. When you know exactly what you want and have the 
-                systems to achieve it, extraordinary results become inevitable."
+              <blockquote className="glass-card rounded-xl p-6 mb-8 border-l-4 border-brand-blue">
+                <p className="italic text-lg">
+                  "Success begins with clarity. When you know exactly what you want and have the 
+                  systems to achieve it, extraordinary results become inevitable."
+                </p>
               </blockquote>
 
-              <div className="flex flex-wrap gap-4">
+              <div className="flex flex-wrap gap-6">
                 <div className="flex items-center gap-2">
-                  <Target className="h-5 w-5 text-brand-green" />
+                  <div className="w-10 h-10 rounded-full bg-brand-green/10 flex items-center justify-center">
+                    <Target className="h-5 w-5 text-brand-green" />
+                  </div>
                   <span>500+ individuals coached</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Zap className="h-5 w-5 text-brand-yellow" />
+                  <div className="w-10 h-10 rounded-full bg-brand-yellow/10 flex items-center justify-center">
+                    <Zap className="h-5 w-5 text-brand-yellow" />
+                  </div>
                   <span>15+ years experience</span>
                 </div>
               </div>
