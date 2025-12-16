@@ -113,6 +113,7 @@ const Coaching2026 = () => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [countdown, setCountdown] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [scrollY, setScrollY] = useState(0);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -142,6 +143,15 @@ const Coaching2026 = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // Parallax scroll effect
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrollY(window.scrollY);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -167,23 +177,34 @@ const Coaching2026 = () => {
     <Layout>
       {/* Hero */}
       <section className="relative min-h-[90vh] flex items-center overflow-hidden bg-background">
-        {/* Subtle grid pattern */}
-        <div className="absolute inset-0 opacity-[0.03]" 
+        {/* Subtle grid pattern - parallax */}
+        <div 
+          className="absolute inset-0 opacity-[0.03]" 
           style={{
             backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px),
                              linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
-            backgroundSize: '60px 60px'
+            backgroundSize: '60px 60px',
+            transform: `translateY(${scrollY * 0.1}px)`,
           }}
         />
 
-        {/* Gradient orbs */}
+        {/* Gradient orbs - parallax */}
         <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-gradient-radial from-brand-blue/10 via-transparent to-transparent rounded-full" />
-          <div className="absolute bottom-[-20%] left-[-5%] w-[500px] h-[500px] bg-gradient-radial from-brand-green/8 via-transparent to-transparent rounded-full" />
+          <div 
+            className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-gradient-radial from-brand-blue/10 via-transparent to-transparent rounded-full transition-transform duration-100"
+            style={{ transform: `translateY(${scrollY * 0.2}px) translateX(${scrollY * -0.05}px)` }}
+          />
+          <div 
+            className="absolute bottom-[-20%] left-[-5%] w-[500px] h-[500px] bg-gradient-radial from-brand-green/8 via-transparent to-transparent rounded-full transition-transform duration-100"
+            style={{ transform: `translateY(${scrollY * 0.15}px) translateX(${scrollY * 0.03}px)` }}
+          />
         </div>
 
-        {/* Horizontal accent line */}
-        <div className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border/40 to-transparent" />
+        {/* Horizontal accent line - parallax */}
+        <div 
+          className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border/40 to-transparent"
+          style={{ transform: `translateY(${scrollY * 0.05}px)` }}
+        />
 
         {/* Main content */}
         <div className="container-wide relative z-10">

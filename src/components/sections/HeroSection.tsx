@@ -1,34 +1,71 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 
 export function HeroSection() {
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrollY(window.scrollY);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
     <section className="relative min-h-screen flex items-center overflow-hidden bg-background">
-      {/* Subtle grid pattern */}
-      <div className="absolute inset-0 opacity-[0.03]" 
+      {/* Subtle grid pattern - parallax */}
+      <div 
+        className="absolute inset-0 opacity-[0.03]" 
         style={{
           backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px),
                            linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
-          backgroundSize: '60px 60px'
+          backgroundSize: '60px 60px',
+          transform: `translateY(${scrollY * 0.1}px)`,
         }}
       />
 
-      {/* Gradient orbs - subtle and elegant */}
+      {/* Gradient orbs - parallax with different speeds */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] bg-gradient-radial from-brand-blue/8 via-transparent to-transparent rounded-full" />
-        <div className="absolute bottom-[-30%] left-[-10%] w-[600px] h-[600px] bg-gradient-radial from-brand-green/6 via-transparent to-transparent rounded-full" />
+        <div 
+          className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] bg-gradient-radial from-brand-blue/8 via-transparent to-transparent rounded-full transition-transform duration-100"
+          style={{ transform: `translateY(${scrollY * 0.25}px) translateX(${scrollY * -0.05}px)` }}
+        />
+        <div 
+          className="absolute bottom-[-30%] left-[-10%] w-[600px] h-[600px] bg-gradient-radial from-brand-green/6 via-transparent to-transparent rounded-full transition-transform duration-100"
+          style={{ transform: `translateY(${scrollY * 0.15}px) translateX(${scrollY * 0.03}px)` }}
+        />
+        {/* Additional subtle orb */}
+        <div 
+          className="absolute top-[40%] left-[60%] w-[400px] h-[400px] bg-gradient-radial from-brand-yellow/5 via-transparent to-transparent rounded-full transition-transform duration-100"
+          style={{ transform: `translateY(${scrollY * 0.35}px)` }}
+        />
       </div>
 
-      {/* Floating accent line */}
-      <div className="absolute top-1/4 right-0 w-px h-32 bg-gradient-to-b from-transparent via-brand-blue/30 to-transparent hidden lg:block" />
-      <div className="absolute bottom-1/3 left-0 w-px h-48 bg-gradient-to-b from-transparent via-brand-green/30 to-transparent hidden lg:block" />
+      {/* Floating accent lines - parallax */}
+      <div 
+        className="absolute top-1/4 right-0 w-px h-32 bg-gradient-to-b from-transparent via-brand-blue/30 to-transparent hidden lg:block transition-transform duration-100"
+        style={{ transform: `translateY(${scrollY * 0.2}px)` }}
+      />
+      <div 
+        className="absolute bottom-1/3 left-0 w-px h-48 bg-gradient-to-b from-transparent via-brand-green/30 to-transparent hidden lg:block transition-transform duration-100"
+        style={{ transform: `translateY(${scrollY * 0.3}px)` }}
+      />
 
-      {/* Horizontal accent */}
-      <div className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border/50 to-transparent" />
+      {/* Horizontal accent - subtle parallax */}
+      <div 
+        className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border/50 to-transparent"
+        style={{ transform: `translateY(${scrollY * 0.05}px)` }}
+      />
 
-      {/* Main content */}
-      <div className="container-wide relative z-10">
+      {/* Main content - slower parallax for depth */}
+      <div 
+        className="container-wide relative z-10 transition-transform duration-100"
+        style={{ transform: `translateY(${scrollY * -0.08}px)` }}
+      >
         <div className="max-w-5xl">
           {/* Eyebrow */}
           <div className="flex items-center gap-3 mb-8 opacity-0 animate-fade-in">
@@ -99,17 +136,26 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-0 animate-fade-in animate-delay-600">
+      {/* Scroll indicator - fades out on scroll */}
+      <div 
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-0 animate-fade-in animate-delay-600 transition-opacity duration-300"
+        style={{ opacity: Math.max(0, 1 - scrollY / 200) }}
+      >
         <div className="flex flex-col items-center gap-2 text-muted-foreground">
           <span className="text-xs uppercase tracking-widest">Scroll</span>
           <ChevronDown className="h-4 w-4 animate-bounce-subtle" />
         </div>
       </div>
 
-      {/* Corner accents */}
-      <div className="absolute top-8 right-8 w-16 h-16 border-t border-r border-border/30 hidden lg:block" />
-      <div className="absolute bottom-8 left-8 w-16 h-16 border-b border-l border-border/30 hidden lg:block" />
+      {/* Corner accents - parallax */}
+      <div 
+        className="absolute top-8 right-8 w-16 h-16 border-t border-r border-border/30 hidden lg:block transition-transform duration-100"
+        style={{ transform: `translate(${scrollY * 0.02}px, ${scrollY * 0.05}px)` }}
+      />
+      <div 
+        className="absolute bottom-8 left-8 w-16 h-16 border-b border-l border-border/30 hidden lg:block transition-transform duration-100"
+        style={{ transform: `translate(${scrollY * -0.02}px, ${scrollY * 0.1}px)` }}
+      />
     </section>
   );
 }
