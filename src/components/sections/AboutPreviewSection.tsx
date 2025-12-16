@@ -79,9 +79,9 @@ export function AboutPreviewSection() {
               
               {/* Name card overlay */}
               <div className="absolute bottom-0 left-0 right-0 p-6">
-                <div className="glass-card backdrop-blur-md rounded-2xl p-5 border border-white/20">
-                  <p className="font-heading font-bold text-xl text-white">Dotun Oyewoye</p>
-                  <p className="text-white/80 text-sm mt-1">Founder & CEO</p>
+                <div className="glass-card-strong backdrop-blur-md rounded-2xl p-5 border border-border/50 bg-background/90">
+                  <p className="font-heading font-bold text-xl text-foreground">Dotun Oyewoye</p>
+                  <p className="text-muted-foreground text-sm mt-1">Founder & CEO</p>
                 </div>
               </div>
             </div>
