@@ -165,54 +165,72 @@ const Coaching2026 = () => {
 
   return (
     <Layout>
-      {/* Hero with Landscape Banner */}
-      <section className="relative overflow-hidden">
-        {/* Full-width Landscape Banner */}
-        <div className="w-full">
+      {/* Hero */}
+      <section className="relative min-h-[80vh] flex items-center overflow-hidden">
+        {/* Background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-brand-blue/5 to-brand-green/5" />
+        <div className="absolute top-20 right-10 w-64 h-64 bg-brand-blue/20 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 left-10 w-96 h-96 bg-brand-green/20 rounded-full blur-3xl" />
+
+        <div className="container-wide relative z-10">
+          <div className="max-w-4xl mx-auto text-center">
+            <Badge variant="secondary" className="mb-6 px-4 py-2">
+              <Calendar className="h-4 w-4 mr-2" />
+              Program Starts: January 20, 2026
+            </Badge>
+
+            <h1 className="mb-4">
+              <span className="block text-3xl md:text-4xl font-medium text-muted-foreground mb-2">
+                GROUP COACHING EXPERIENCE
+              </span>
+              <span className="block text-gradient-brand">
+                Clarity • Alignment • Acceleration
+              </span>
+            </h1>
+
+            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+              A 12-week transformational journey designed to help you achieve your best 2026. 
+              Join a community of growth-minded individuals committed to extraordinary results.
+            </p>
+
+            <div className="flex flex-col sm:flex-row justify-center gap-4 mb-12">
+              <Button asChild size="lg" className="group">
+                <a href="#register">
+                  SECURE YOUR SPOT
+                  <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </a>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <a href="#program">Learn More</a>
+              </Button>
+            </div>
+
+            {/* Countdown */}
+            <div className="grid grid-cols-4 gap-4 max-w-md mx-auto">
+              {[
+                { label: "Days", value: countdown.days },
+                { label: "Hours", value: countdown.hours },
+                { label: "Minutes", value: countdown.minutes },
+                { label: "Seconds", value: countdown.seconds },
+              ].map((item) => (
+                <div key={item.label} className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold">{item.value}</div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-wider">{item.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Landscape Banner */}
+      <section className="py-8 bg-secondary/20">
+        <div className="container-wide">
           <img 
             src={coachingBanner} 
             alt="2026 Group Coaching Experience - A 12-Week Transformational Journey"
-            className="w-full h-auto object-contain"
+            className="w-full h-auto object-contain rounded-xl shadow-elegant"
           />
-        </div>
-
-        {/* Content below banner */}
-        <div className="section-padding bg-gradient-to-b from-secondary/30 to-background">
-          <div className="container-wide">
-            <div className="max-w-4xl mx-auto text-center">
-              <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-                A 12-week transformational journey designed to help you achieve your best 2026. 
-                Join a community of growth-minded individuals committed to extraordinary results.
-              </p>
-
-              <div className="flex flex-col sm:flex-row justify-center gap-4 mb-12">
-                <Button asChild size="lg" className="group">
-                  <a href="#register">
-                    SECURE YOUR SPOT
-                    <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                  </a>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <a href="#program">Learn More</a>
-                </Button>
-              </div>
-
-              {/* Countdown */}
-              <div className="grid grid-cols-4 gap-4 max-w-md mx-auto">
-                {[
-                  { label: "Days", value: countdown.days },
-                  { label: "Hours", value: countdown.hours },
-                  { label: "Minutes", value: countdown.minutes },
-                  { label: "Seconds", value: countdown.seconds },
-                ].map((item) => (
-                  <div key={item.label} className="text-center glass-card p-4 rounded-xl">
-                    <div className="text-3xl md:text-4xl font-bold">{item.value}</div>
-                    <div className="text-xs text-muted-foreground uppercase tracking-wider">{item.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
