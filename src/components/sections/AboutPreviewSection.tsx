@@ -22,7 +22,7 @@ export function AboutPreviewSection() {
           <div className="animate-fade-in">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass-card text-sm font-medium mb-6 border border-brand-green/20">
               <span className="w-2 h-2 rounded-full bg-brand-green animate-pulse" />
-              About Ultra Shift
+              About <span className="whitespace-nowrap">Ultra Shift</span>
             </div>
             
             <h2 className="mb-6 text-balance">
@@ -30,7 +30,7 @@ export function AboutPreviewSection() {
             </h2>
             
             <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
-              Ultra Shift Limited is a business transformation consultancy dedicated to empowering 
+              <span className="whitespace-nowrap">Ultra Shift</span> Limited is a business transformation consultancy dedicated to empowering
               organizations and individuals to achieve unparalleled performance through clarity, 
               structured systems, and optimized strategies.
             </p>

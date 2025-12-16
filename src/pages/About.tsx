@@ -25,7 +25,7 @@ const About = () => {
               <Sparkles className="h-4 w-4 text-brand-yellow" />
               <span className="text-sm font-medium">About Us</span>
             </div>
-            <h1 className="mb-6">About Ultra Shift Limited</h1>
+            <h1 className="mb-6">About <span className="whitespace-nowrap">Ultra Shift</span> Limited</h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
               A business transformation consultancy dedicated to empowering organizations and 
               individuals to achieve unparalleled performance through clarity, structured systems, 
@@ -130,7 +130,7 @@ const About = () => {
               
               <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
                 With over 15 years of experience spanning corporate leadership, strategic consulting, 
-                and personal development coaching, PDot founded Ultra Shift Limited with a singular 
+                and personal development coaching, PDot founded <span className="whitespace-nowrap">Ultra Shift</span> Limited with a singular 
                 vision: to help organizations and individuals shift from confusion to clarity, and 
                 from potential to peak performance.
               </p>
