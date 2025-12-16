@@ -53,7 +53,7 @@ export function ValuesSection() {
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
             <span className="text-sm font-medium">Our Core Values</span>
           </div>
-          <h2 className="mb-4">Why Choose Ultra Shift</h2>
+          <h2 className="mb-4">Why Choose Ultrashift</h2>
           <p className="text-lg text-muted-foreground">
             Our core values guide every engagement and define how we deliver exceptional results
           </p>

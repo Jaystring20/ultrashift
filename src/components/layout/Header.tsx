@@ -83,7 +83,7 @@ export function Header() {
           <Link to="/" className="flex items-center gap-3 group">
             <img 
               src="/logo.png" 
-              alt="Ultra Shift Limited" 
+              alt="Ultrashift Limited" 
               className="h-10 md:h-12 w-auto transition-transform duration-300 group-hover:scale-105" 
               onError={e => {
                 e.currentTarget.style.display = "none";
