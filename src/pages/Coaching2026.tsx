@@ -166,61 +166,108 @@ const Coaching2026 = () => {
   return (
     <Layout>
       {/* Hero */}
-      <section className="relative min-h-[80vh] flex items-center overflow-hidden">
-        {/* Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-brand-blue/5 to-brand-green/5" />
-        <div className="absolute top-20 right-10 w-64 h-64 bg-brand-blue/20 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 left-10 w-96 h-96 bg-brand-green/20 rounded-full blur-3xl" />
+      <section className="relative min-h-[90vh] flex items-center overflow-hidden bg-background">
+        {/* Subtle grid pattern */}
+        <div className="absolute inset-0 opacity-[0.03]" 
+          style={{
+            backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px),
+                             linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
+            backgroundSize: '60px 60px'
+          }}
+        />
 
+        {/* Gradient orbs */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-gradient-radial from-brand-blue/10 via-transparent to-transparent rounded-full" />
+          <div className="absolute bottom-[-20%] left-[-5%] w-[500px] h-[500px] bg-gradient-radial from-brand-green/8 via-transparent to-transparent rounded-full" />
+        </div>
+
+        {/* Horizontal accent line */}
+        <div className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border/40 to-transparent" />
+
+        {/* Main content */}
         <div className="container-wide relative z-10">
           <div className="max-w-4xl mx-auto text-center">
-            <Badge variant="secondary" className="mb-6 px-4 py-2">
-              <Calendar className="h-4 w-4 mr-2" />
-              Program Starts: January 20, 2026
-            </Badge>
-
-            <h1 className="mb-4">
-              <span className="block text-3xl md:text-4xl font-medium text-muted-foreground mb-2">
-                GROUP COACHING EXPERIENCE
+            {/* Eyebrow */}
+            <div className="inline-flex items-center gap-3 mb-8 opacity-0 animate-fade-in">
+              <div className="flex gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-green" />
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-red" />
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-yellow" />
+              </div>
+              <span className="text-sm font-medium tracking-wide text-muted-foreground">
+                January 20, 2026
               </span>
-              <span className="block text-gradient-brand">
-                Clarity • Alignment • Acceleration
-              </span>
-            </h1>
+            </div>
 
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              A 12-week transformational journey designed to help you achieve your best 2026. 
-              Join a community of growth-minded individuals committed to extraordinary results.
+            {/* Main headline */}
+            <div className="space-y-2 mb-6">
+              <p className="text-lg md:text-xl text-muted-foreground opacity-0 animate-fade-in animate-delay-100">
+                12-Week Transformational Program
+              </p>
+              <h1 className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight opacity-0 animate-blur-in animate-delay-200">
+                <span className="block">Group Coaching</span>
+                <span className="block mt-1">
+                  <span className="relative inline-block">
+                    Experience
+                    <span className="absolute -bottom-1 left-0 right-0 h-2 bg-brand-blue/20 -z-10 skew-x-[-12deg]" />
+                  </span>
+                </span>
+              </h1>
+            </div>
+
+            {/* Tagline */}
+            <p className="text-base md:text-lg text-muted-foreground opacity-0 animate-fade-in animate-delay-300 mb-4">
+              Clarity • Alignment • Acceleration
             </p>
 
-            <div className="flex flex-col sm:flex-row justify-center gap-4 mb-12">
-              <Button asChild size="lg" className="group">
+            {/* Description */}
+            <p className="text-muted-foreground max-w-xl mx-auto mb-10 opacity-0 animate-fade-in animate-delay-400">
+              Join a community of growth-minded individuals committed to making 2026 their breakthrough year.
+            </p>
+
+            {/* CTAs */}
+            <div className="flex flex-col sm:flex-row justify-center gap-4 mb-16 opacity-0 animate-fade-in animate-delay-500">
+              <Button asChild size="lg" className="group h-14 px-8 text-base">
                 <a href="#register">
-                  SECURE YOUR SPOT
+                  Secure Your Spot
                   <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </a>
               </Button>
-              <Button asChild variant="outline" size="lg">
+              <Button asChild variant="outline" size="lg" className="h-14 px-8 text-base border-border/60 hover:bg-secondary/50">
                 <a href="#program">Learn More</a>
               </Button>
             </div>
 
             {/* Countdown */}
-            <div className="grid grid-cols-4 gap-4 max-w-md mx-auto">
-              {[
-                { label: "Days", value: countdown.days },
-                { label: "Hours", value: countdown.hours },
-                { label: "Minutes", value: countdown.minutes },
-                { label: "Seconds", value: countdown.seconds },
-              ].map((item) => (
-                <div key={item.label} className="text-center">
-                  <div className="text-3xl md:text-4xl font-bold">{item.value}</div>
-                  <div className="text-xs text-muted-foreground uppercase tracking-wider">{item.label}</div>
-                </div>
-              ))}
+            <div className="opacity-0 animate-fade-in animate-delay-600">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground mb-4">Program Starts In</p>
+              <div className="inline-flex items-center gap-2 md:gap-4">
+                {[
+                  { label: "Days", value: countdown.days },
+                  { label: "Hours", value: countdown.hours },
+                  { label: "Min", value: countdown.minutes },
+                  { label: "Sec", value: countdown.seconds },
+                ].map((item, index) => (
+                  <div key={item.label} className="flex items-center gap-2 md:gap-4">
+                    <div className="text-center">
+                      <div className="w-16 md:w-20 h-16 md:h-20 rounded-xl bg-secondary/50 border border-border/50 flex items-center justify-center backdrop-blur-sm">
+                        <span className="text-2xl md:text-3xl font-bold tabular-nums">{String(item.value).padStart(2, '0')}</span>
+                      </div>
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-2">{item.label}</div>
+                    </div>
+                    {index < 3 && <span className="text-2xl text-muted-foreground/50 hidden md:block">:</span>}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Corner accents */}
+        <div className="absolute top-8 right-8 w-12 h-12 border-t border-r border-border/30 hidden lg:block" />
+        <div className="absolute bottom-8 left-8 w-12 h-12 border-b border-l border-border/30 hidden lg:block" />
       </section>
 
       {/* Landscape Banner */}

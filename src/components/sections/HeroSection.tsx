@@ -1,111 +1,115 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Play, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function HeroSection() {
   return (
-    <section className="relative min-h-[95vh] flex items-center overflow-hidden">
-      {/* Gradient mesh background */}
-      <div className="absolute inset-0 gradient-mesh" />
-      
-      {/* Animated background orbs */}
+    <section className="relative min-h-screen flex items-center overflow-hidden bg-background">
+      {/* Subtle grid pattern */}
+      <div className="absolute inset-0 opacity-[0.03]" 
+        style={{
+          backgroundImage: `linear-gradient(hsl(var(--foreground)) 1px, transparent 1px),
+                           linear-gradient(90deg, hsl(var(--foreground)) 1px, transparent 1px)`,
+          backgroundSize: '60px 60px'
+        }}
+      />
+
+      {/* Gradient orbs - subtle and elegant */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-[10%] left-[5%] w-[500px] h-[500px] bg-brand-green/15 rounded-full blur-[100px] animate-float-slow" />
-        <div className="absolute top-[20%] right-[10%] w-[600px] h-[600px] bg-brand-blue/15 rounded-full blur-[120px] animate-float-slow animate-delay-400" />
-        <div className="absolute bottom-[10%] left-[30%] w-[400px] h-[400px] bg-brand-yellow/10 rounded-full blur-[80px] animate-float-slow animate-delay-600" />
-        <div className="absolute bottom-[20%] right-[5%] w-[300px] h-[300px] bg-brand-red/10 rounded-full blur-[60px] animate-float-slow animate-delay-800" />
+        <div className="absolute top-[-20%] right-[-10%] w-[800px] h-[800px] bg-gradient-radial from-brand-blue/8 via-transparent to-transparent rounded-full" />
+        <div className="absolute bottom-[-30%] left-[-10%] w-[600px] h-[600px] bg-gradient-radial from-brand-green/6 via-transparent to-transparent rounded-full" />
       </div>
 
-      {/* Geometric accent shapes */}
-      <div className="absolute top-[15%] right-[8%] hidden lg:flex gap-3 brand-bars">
-        <div className="h-28 animate-float" style={{ animationDelay: "0s" }} />
-        <div className="h-20 animate-float" style={{ animationDelay: "0.5s" }} />
-        <div className="h-32 animate-float" style={{ animationDelay: "1s" }} />
-        <div className="h-16 animate-float" style={{ animationDelay: "1.5s" }} />
-      </div>
+      {/* Floating accent line */}
+      <div className="absolute top-1/4 right-0 w-px h-32 bg-gradient-to-b from-transparent via-brand-blue/30 to-transparent hidden lg:block" />
+      <div className="absolute bottom-1/3 left-0 w-px h-48 bg-gradient-to-b from-transparent via-brand-green/30 to-transparent hidden lg:block" />
 
-      {/* Floating glass card decoration */}
-      <div className="absolute top-[35%] right-[12%] hidden xl:block">
-        <div className="glass-card rounded-2xl p-6 animate-float" style={{ animationDelay: "2s" }}>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-brand-green/20 flex items-center justify-center">
-              <Sparkles className="h-5 w-5 text-brand-green" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold">100+ Organizations</p>
-              <p className="text-xs text-muted-foreground">Transformed</p>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Horizontal accent */}
+      <div className="absolute top-1/2 left-0 right-0 h-px bg-gradient-to-r from-transparent via-border/50 to-transparent" />
 
       {/* Main content */}
       <div className="container-wide relative z-10">
-        <div className="max-w-4xl">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-8 opacity-0 animate-fade-in">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-green opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-green"></span>
-            </span>
-            <span className="text-sm font-medium text-muted-foreground">
-              Business Transformation Consultancy
+        <div className="max-w-5xl">
+          {/* Eyebrow */}
+          <div className="flex items-center gap-3 mb-8 opacity-0 animate-fade-in">
+            <div className="flex gap-1">
+              <div className="w-2 h-2 rounded-full bg-brand-green" />
+              <div className="w-2 h-2 rounded-full bg-brand-blue" />
+              <div className="w-2 h-2 rounded-full bg-brand-red" />
+              <div className="w-2 h-2 rounded-full bg-brand-yellow" />
+            </div>
+            <div className="h-px w-12 bg-border" />
+            <span className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+              Business Transformation
             </span>
           </div>
 
           {/* Headline */}
-          <h1 className="mb-6 opacity-0 animate-fade-in animate-delay-100">
-            <span className="block mb-2">Shift to Clarity.</span>
-            <span className="block text-gradient-animated">Elevate Performance.</span>
+          <h1 className="text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold tracking-tight mb-8">
+            <span className="block opacity-0 animate-fade-in animate-delay-100">
+              Shift to Clarity.
+            </span>
+            <span className="block mt-2 opacity-0 animate-blur-in animate-delay-200">
+              <span className="relative">
+                Elevate
+                <span className="absolute -bottom-2 left-0 right-0 h-3 bg-brand-blue/20 -z-10 skew-x-[-12deg]" />
+              </span>
+              {" "}Performance.
+            </span>
           </h1>
 
           {/* Subheadline */}
-          <p
-            className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-10 leading-relaxed opacity-0 animate-fade-in animate-delay-200"
-          >
+          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mb-12 leading-relaxed opacity-0 animate-fade-in animate-delay-300">
             Your partner for End-to-End Management, Operations, and Life Transformation. 
             We bridge the gap between where you are and where you are destined to be.
           </p>
 
           {/* CTAs */}
-          <div className="flex flex-col sm:flex-row gap-4 opacity-0 animate-fade-in animate-delay-300">
-            <Button asChild size="lg" className="group relative overflow-hidden">
+          <div className="flex flex-col sm:flex-row gap-4 mb-16 opacity-0 animate-fade-in animate-delay-400">
+            <Button asChild size="lg" className="group h-14 px-8 text-base">
               <Link to="/services">
-                <span className="relative z-10 flex items-center">
-                  Explore Our Services
-                  <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </span>
+                Explore Services
+                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
             </Button>
-            <Button asChild variant="outline" size="lg" className="group glass-card border-border/50 hover:bg-background/50">
+            <Button asChild variant="outline" size="lg" className="h-14 px-8 text-base border-border/60 hover:bg-secondary/50">
               <Link to="/contact">
-                <Play className="mr-2 h-4 w-4 transition-transform group-hover:scale-110" />
                 Book a Discovery Call
               </Link>
             </Button>
           </div>
 
-          {/* Trust indicators */}
-          <div className="mt-16 pt-8 border-t border-border/30 opacity-0 animate-fade-in animate-delay-400">
-            <p className="text-sm text-muted-foreground mb-6">Trusted by forward-thinking organizations</p>
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              {["Corporations", "SMEs", "Government Agencies", "Individuals"].map((item, index) => (
-                <div 
-                  key={item} 
-                  className="flex items-center gap-2 opacity-0 animate-fade-in"
-                  style={{ animationDelay: `${500 + index * 100}ms` }}
-                >
-                  <div className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
-                  <span className="font-medium text-foreground/80">{item}</span>
-                </div>
-              ))}
-            </div>
+          {/* Stats row */}
+          <div className="flex flex-wrap gap-12 pt-8 border-t border-border/40 opacity-0 animate-fade-in animate-delay-500">
+            {[
+              { value: "100+", label: "Organizations Transformed" },
+              { value: "12+", label: "Years Experience" },
+              { value: "3", label: "Core Pillars" },
+            ].map((stat, index) => (
+              <div 
+                key={stat.label} 
+                className="opacity-0 animate-fade-in"
+                style={{ animationDelay: `${600 + index * 100}ms` }}
+              >
+                <div className="text-3xl md:text-4xl font-bold tracking-tight">{stat.value}</div>
+                <div className="text-sm text-muted-foreground mt-1">{stat.label}</div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Bottom gradient fade */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
+      {/* Scroll indicator */}
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-0 animate-fade-in animate-delay-600">
+        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+          <span className="text-xs uppercase tracking-widest">Scroll</span>
+          <ChevronDown className="h-4 w-4 animate-bounce-subtle" />
+        </div>
+      </div>
+
+      {/* Corner accents */}
+      <div className="absolute top-8 right-8 w-16 h-16 border-t border-r border-border/30 hidden lg:block" />
+      <div className="absolute bottom-8 left-8 w-16 h-16 border-b border-l border-border/30 hidden lg:block" />
     </section>
   );
 }
