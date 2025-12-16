@@ -212,10 +212,10 @@ const Coaching2026 = () => {
             {/* Eyebrow */}
             <div className="inline-flex items-center gap-3 mb-8 opacity-0 animate-fade-in">
               <div className="flex gap-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-brand-green" />
-                <div className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
-                <div className="w-1.5 h-1.5 rounded-full bg-brand-red" />
-                <div className="w-1.5 h-1.5 rounded-full bg-brand-yellow" />
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-green animate-pulse-soft" />
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-blue animate-pulse-soft" style={{ animationDelay: "0.2s" }} />
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-red animate-pulse-soft" style={{ animationDelay: "0.4s" }} />
+                <div className="w-1.5 h-1.5 rounded-full bg-brand-yellow animate-pulse-soft" style={{ animationDelay: "0.6s" }} />
               </div>
               <span className="text-sm font-medium tracking-wide text-muted-foreground">
                 January 20, 2026
@@ -228,24 +228,45 @@ const Coaching2026 = () => {
                 12-Week Transformational Program
               </p>
               <h1 className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight opacity-0 animate-blur-in animate-delay-200">
-                <span className="block">Group Coaching</span>
+                <span className="block">
+                  <span className="relative inline-block group cursor-pointer">
+                    <span className="relative z-10 text-brand-blue transition-all duration-300 group-hover:text-brand-green">
+                      Group
+                    </span>
+                    <span className="absolute -bottom-1 left-0 right-0 h-2 bg-brand-blue/20 -z-10 skew-x-[-12deg] transition-all duration-300 group-hover:bg-brand-green/30 group-hover:h-3" />
+                  </span>
+                  {" "}Coaching
+                </span>
                 <span className="block mt-1">
-                  <span className="relative inline-block">
-                    Experience
-                    <span className="absolute -bottom-1 left-0 right-0 h-2 bg-brand-blue/20 -z-10 skew-x-[-12deg]" />
+                  <span className="relative inline-block group cursor-pointer">
+                    <span className="relative z-10 text-brand-green transition-all duration-300 group-hover:text-brand-yellow">
+                      Experience
+                    </span>
+                    <span className="absolute -bottom-1 left-0 right-0 h-2 bg-brand-green/20 -z-10 skew-x-[-12deg] transition-all duration-300 group-hover:bg-brand-yellow/30 group-hover:h-3" />
                   </span>
                 </span>
               </h1>
             </div>
 
             {/* Tagline */}
-            <p className="text-base md:text-lg text-muted-foreground opacity-0 animate-fade-in animate-delay-300 mb-4">
-              Clarity • Alignment • Acceleration
+            <p className="text-base md:text-lg opacity-0 animate-fade-in animate-delay-300 mb-4">
+              <span className="text-brand-blue hover:text-brand-green transition-colors duration-300 cursor-default">Clarity</span>
+              <span className="text-muted-foreground"> • </span>
+              <span className="text-brand-green hover:text-brand-yellow transition-colors duration-300 cursor-default">Alignment</span>
+              <span className="text-muted-foreground"> • </span>
+              <span className="text-brand-yellow hover:text-brand-red transition-colors duration-300 cursor-default">Acceleration</span>
             </p>
 
             {/* Description */}
             <p className="text-muted-foreground max-w-xl mx-auto mb-10 opacity-0 animate-fade-in animate-delay-400">
-              Join a community of growth-minded individuals committed to making 2026 their breakthrough year.
+              Join a community of{" "}
+              <span className="text-foreground font-medium hover:text-brand-blue transition-colors duration-300 cursor-default">
+                growth-minded individuals
+              </span>
+              {" "}committed to making 2026 their{" "}
+              <span className="text-foreground font-medium hover:text-brand-green transition-colors duration-300 cursor-default">
+                breakthrough year
+              </span>.
             </p>
 
             {/* CTAs */}
