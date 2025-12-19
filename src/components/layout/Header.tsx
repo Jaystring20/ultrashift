@@ -4,6 +4,7 @@ import { Menu, X, Moon, Sun, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import ultrashiftLogo from "@/assets/ultrashift-logo.jpg";
 const services = [{
   name: "Strategy Advisory",
   href: "/services/strategy"
@@ -82,12 +83,9 @@ export function Header() {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3 group">
             <img 
-              src="/logo.png" 
+              src={ultrashiftLogo} 
               alt="Ultrashift Limited" 
               className="h-10 md:h-12 w-auto transition-transform duration-300 group-hover:scale-105" 
-              onError={e => {
-                e.currentTarget.style.display = "none";
-              }} 
             />
           </Link>
 

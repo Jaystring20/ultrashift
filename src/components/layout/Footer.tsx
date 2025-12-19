@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Mail, Phone, MapPin, Linkedin, Instagram, Facebook } from "lucide-react";
+import ultrashiftLogo from "@/assets/ultrashift-logo.jpg";
 
 const services = [
   { name: "Strategy Advisory", href: "/services/strategy" },
@@ -33,9 +34,11 @@ export function Footer() {
           {/* Brand Column */}
           <div className="lg:col-span-1">
             <Link to="/" className="inline-block mb-6 group">
-              <span className="font-heading font-bold text-2xl transition-all duration-300 group-hover:text-brand-yellow">
-                Ultrashift
-              </span>
+              <img 
+                src={ultrashiftLogo} 
+                alt="Ultrashift Limited" 
+                className="h-12 w-auto transition-transform duration-300 group-hover:scale-105"
+              />
             </Link>
             <p className="text-primary-foreground/80 mb-6 leading-relaxed text-sm">
               Empowering businesses and individuals to achieve unparalleled performance through clarity, structured systems, and optimized strategies.
