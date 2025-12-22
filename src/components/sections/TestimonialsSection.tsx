@@ -10,7 +10,7 @@ const testimonials = [
     rating: 5,
   },
   {
-    quote: "The personal coaching sessions with PDot were life-changing. I've gained clarity on my goals and now have the systems to achieve them consistently.",
+    quote: "The personal coaching sessions with Dotun were life-changing. I've gained clarity on my goals and now have the systems to achieve them consistently.",
     author: "Chioma Okonkwo",
     role: "Senior Manager, Multinational Corporation",
     rating: 5,

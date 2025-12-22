@@ -99,7 +99,7 @@ const About = () => {
               <div className="aspect-[4/5] rounded-3xl overflow-hidden glass-panel p-2">
                 <img 
                   src={dotunImage} 
-                  alt="Dotun Oyewoye (PDot) - Founder & CEO of Ultrashift Limited"
+                  alt="Dotun Oyewoye - Founder & CEO of Ultrashift Limited"
                   className="w-full h-full object-cover object-top rounded-2xl"
                 />
               </div>
@@ -126,11 +126,11 @@ const About = () => {
                 <span className="text-sm font-medium">Meet the Founder</span>
               </div>
 
-              <h2 className="mb-6">Dotun Oyewoye (PDot)</h2>
+              <h2 className="mb-6">Dotun Oyewoye</h2>
               
               <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
                 With over 15 years of experience spanning corporate leadership, strategic consulting, 
-                and personal development coaching, PDot founded Ultrashift Limited with a singular 
+                and personal development coaching, Dotun founded Ultrashift Limited with a singular 
                 vision: to help organizations and individuals shift from confusion to clarity, and 
                 from potential to peak performance.
               </p>
@@ -138,7 +138,7 @@ const About = () => {
               <p className="text-muted-foreground mb-8 leading-relaxed">
                 His unique approach combines rigorous business acumen with a deep understanding of 
                 human psychology, creating transformation programs that address both organizational 
-                systems and individual mindsets. PDot believes that sustainable success begins with 
+                systems and individual mindsets. Dotun believes that sustainable success begins with 
                 clarity—knowing exactly where you want to go and having the structured systems to get there.
               </p>
 
