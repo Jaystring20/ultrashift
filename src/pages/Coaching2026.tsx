@@ -388,7 +388,7 @@ const Coaching2026 = () => {
         </div>
       </section>
 
-      {/* Your Guide - PDot */}
+      {/* Your Guide - Dotun Oyewoye */}
       <section className="section-padding relative overflow-hidden">
         {/* Background */}
         <div className="absolute inset-0 gradient-mesh opacity-30" />
@@ -399,7 +399,7 @@ const Coaching2026 = () => {
               <div className="aspect-[4/5] rounded-3xl overflow-hidden glass-panel p-2">
                 <img 
                   src={dotunImage} 
-                  alt="Dotun Oyewoye (PDot) - Your Guide for the 2026 Group Coaching Experience"
+                  alt="Dotun Oyewoye - Your Guide for the 2026 Group Coaching Experience"
                   className="w-full h-full object-cover object-top rounded-2xl"
                 />
               </div>
@@ -425,11 +425,11 @@ const Coaching2026 = () => {
                 <span className="text-sm font-medium">Meet Your Guide</span>
               </div>
 
-              <h2 className="mb-6">Dotun Oyewoye (PDot)</h2>
+              <h2 className="mb-6">Dotun Oyewoye</h2>
 
               <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
                 With over 15 years of experience in corporate leadership and personal development coaching, 
-                PDot has helped hundreds of individuals and organizations achieve breakthrough results.
+                Dotun has helped hundreds of individuals and organizations achieve breakthrough results.
               </p>
 
               <blockquote className="glass-card rounded-xl p-6 mb-8 border-l-4 border-brand-blue">
