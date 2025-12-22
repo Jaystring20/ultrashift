@@ -138,27 +138,6 @@ export function HeroSection() {
             </Button>
           </div>
 
-          {/* Stats row */}
-          <div className="flex flex-wrap gap-12 pt-8 border-t border-border/40 opacity-0 animate-fade-in animate-delay-500">
-            {[
-              { value: "100+", label: "Organizations Transformed", color: "brand-green" },
-              { value: "12+", label: "Years Experience", color: "brand-blue" },
-              { value: "3", label: "Core Pillars", color: "brand-yellow" },
-            ].map((stat, index) => (
-              <div 
-                key={stat.label} 
-                className="group cursor-default opacity-0 animate-fade-in"
-                style={{ animationDelay: `${600 + index * 100}ms` }}
-              >
-                <div className={`text-3xl md:text-4xl font-bold tracking-tight transition-colors duration-300 group-hover:text-${stat.color}`}>
-                  {stat.value}
-                </div>
-                <div className="text-sm text-muted-foreground mt-1 transition-colors duration-300 group-hover:text-foreground">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
