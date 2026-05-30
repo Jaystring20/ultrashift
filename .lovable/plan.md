@@ -1,71 +1,32 @@
-# Why people still see "2026 Coaching" after refresh
+## Goal
+Replace the "Registration received locally" placeholder on the Clarity Lab page with a real submission to your Google Sheet via a Google Apps Script Web App.
 
-The code is correct — `/clarity-lab` is live, nav points to it, `/2026-coaching` redirects to it. The blocker is **client-side caching on returning visitors' browsers**, not your codebase. Two likely causes:
+## What's already in place
+`src/pages/ClarityLab.tsx` already has the full form, validation, and a `fetch(CLARITY_LAB_FORM_ENDPOINT, ...)` call. The placeholder toast fires only because `CLARITY_LAB_FORM_ENDPOINT` is empty.
 
-1. A service worker registered on a previous visit is serving the old cached HTML shell on every refresh. (Your project memory lists the site as "PWA-ready", and even though there's no SW in the code today, any previously-shipped one stays installed on devices until something actively removes it.)
-2. Standard browser HTTP cache on `index.html`.
+## Steps
 
-A normal Cmd/Ctrl+R won't fix #1 — only a hard reload or DevTools "Unregister" will. So we need to push a fix from our side that cleans up automatically for every visitor on their next load.
+### 1. You set up the Apps Script (one-time, ~3 min)
+1. Open your target Google Sheet → Extensions → Apps Script.
+2. Paste this script (I'll give you the exact snippet in chat after you approve):
+   - `doPost(e)` reads JSON, appends a row with timestamp + all form fields, returns `{ok:true}`.
+3. Deploy → New deployment → type **Web app** → Execute as **Me** → Who has access **Anyone** → Deploy.
+4. Copy the resulting `https://script.google.com/macros/s/.../exec` URL and paste it back to me.
 
-# Plan
+### 2. I wire it into the site
+- Set `CLARITY_LAB_FORM_ENDPOINT` to your URL (Apps Script Web App URLs are public-by-design, safe in the codebase).
+- Use `fetch(..., { method: "POST", mode: "no-cors", body: JSON.stringify(payload) })` so the browser doesn't block on CORS preflight (Apps Script doesn't return CORS headers reliably).
+- On success: show a real confirmation toast ("Registration received — we'll be in touch"), reset the form, and scroll to a thank-you state.
+- On network failure: error toast with a WhatsApp fallback link.
+- Remove the placeholder branch + TODO comment.
 
-Two small, safe additions. No design or content changes.
+### 3. Verify
+Submit a test entry from preview, confirm a new row appears in your sheet.
 
-## 1. Add a kill-switch service worker
+## Technical notes
+- `no-cors` means we can't read the response body, but Apps Script still writes the row. We treat any non-thrown fetch as success.
+- Payload shape will match the existing form state (name, email, phone, focus area, goal, etc.) so your sheet columns map 1:1.
+- No new dependencies. No backend, no Lovable Cloud changes.
 
-Create `public/sw.js` and `public/service-worker.js` (both common paths, so we cover whatever path was used historically). Each is a tiny worker that, on activation:
-
-- Claims all open clients
-- Deletes every cache entry it owns
-- Force-navigates each client to a cache-busted URL
-- Unregisters itself
-
-After this runs once, the device has a clean slate and loads the live site normally on every future visit.
-
-## 2. Add an unregister guard in `src/main.tsx`
-
-Before the React app mounts, run a small snippet that calls `navigator.serviceWorker.getRegistrations()` and unregisters any it finds. This is the belt-and-braces backup for visitors whose old SW was registered at a path we don't ship a kill-switch for. It runs in both preview and production — safe because we are intentionally not using a service worker.
-
-## 3. (Optional) Tiny version bump comment in `index.html`
-
-Add an HTML comment with a version marker so the proxy revalidation has a visible diff. Pure safety, no functional effect.
-
-# What this does NOT change
-
-- No UI, copy, routing, or styling changes.
-- No new dependencies. No `vite-plugin-pwa`.
-- Does not introduce a service worker — it removes any old one and stays SW-free.
-
-# Technical detail
-
-`public/sw.js` (and a duplicate at `public/service-worker.js`):
-
-```js
-self.addEventListener("install", (e) => e.waitUntil(self.skipWaiting()));
-self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  await self.clients.claim();
-  const names = await caches.keys();
-  await Promise.all(names.map((n) => caches.delete(n)));
-  const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  await Promise.all(clients.map((c) => {
-    const url = new URL(c.url);
-    url.searchParams.set("sw-cleanup", Date.now().toString());
-    return c.navigate(url.toString());
-  }));
-  await self.registration.unregister();
-})()));
-```
-
-`src/main.tsx` guard (added before `createRoot`):
-
-```ts
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then((regs) => {
-    regs.forEach((r) => r.unregister());
-  }).catch(() => {});
-}
-```
-
-# After deploy — what to tell viewers
-
-Most visitors will be fixed automatically on their next refresh. Anyone still stuck after that can do one hard reload (Cmd+Shift+R on Mac, Ctrl+F5 on Windows) and they're done.
+## What I need from you
+Just the deployed Apps Script Web App URL (ends in `/exec`).
