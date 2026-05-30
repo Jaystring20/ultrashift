@@ -15,7 +15,7 @@ const services = [
 const company = [
   { name: "About Us", href: "/about" },
   { name: "Our Services", href: "/services" },
-  { name: "2026 Coaching", href: "/2026-coaching" },
+  { name: "Clarity Lab", href: "/clarity-lab" },
   { name: "Insights", href: "/insights" },
   { name: "Contact", href: "/contact" },
 ];
