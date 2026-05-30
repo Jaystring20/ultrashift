@@ -38,8 +38,8 @@ const navigation = [{
   href: "/services",
   hasDropdown: true
 }, {
-  name: "2026 Coaching",
-  href: "/2026-coaching"
+  name: "Clarity Lab",
+  href: "/clarity-lab"
 }, {
   name: "Insights",
   href: "/insights"
