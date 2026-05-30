@@ -7,7 +7,7 @@ import Services from "@/pages/Services";
 import ServicePage from "@/pages/services/ServicePage";
 import Contact from "@/pages/Contact";
 import Insights from "@/pages/Insights";
-import Coaching2026 from "@/pages/Coaching2026";
+import ClarityLab from "@/pages/ClarityLab";
 import NotFound from "@/pages/NotFound";
 
 export function AnimatedRoutes() {
@@ -22,7 +22,8 @@ export function AnimatedRoutes() {
         <Route path="/services/:slug" element={<PageTransition><ServicePage /></PageTransition>} />
         <Route path="/contact" element={<PageTransition><Contact /></PageTransition>} />
         <Route path="/insights" element={<PageTransition><Insights /></PageTransition>} />
-        <Route path="/2026-coaching" element={<PageTransition><Coaching2026 /></PageTransition>} />
+        <Route path="/clarity-lab" element={<PageTransition><ClarityLab /></PageTransition>} />
+        <Route path="/2026-coaching" element={<Navigate to="/clarity-lab" replace />} />
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
       </Routes>
     </AnimatePresence>
