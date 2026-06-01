@@ -32,8 +32,8 @@ import { z } from "zod";
 import dotunImage from "@/assets/dotun-oyawoye.jpeg";
 import clarityFlier from "@/assets/clarity-lab-flier.jpg";
 
-// TODO: Replace with the Google Apps Script Web App URL once deployed.
-const CLARITY_LAB_FORM_ENDPOINT = "";
+const CLARITY_LAB_FORM_ENDPOINT =
+  "https://script.google.com/macros/s/AKfycbyWEMrhZb4Ik3_wie0WUzbINDPfCfKNzOziwRl54LY1aR7pNP7kp6ET6gffOuhQnCc/exec";
 
 const learnings = [
   {
