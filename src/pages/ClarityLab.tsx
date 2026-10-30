@@ -635,7 +635,7 @@ const ClarityLab = () => {
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Amount</dt>
-                      <dd className="font-semibold text-base">₦50,000</dd>
+                      <dd className="font-semibold text-base">₦35,000</dd>
                     </div>
                   </dl>
                 </CardContent>
