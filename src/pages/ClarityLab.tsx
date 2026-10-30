@@ -462,7 +462,7 @@ const ClarityLab = () => {
                 Clarity Lab Cohort
               </p>
               <div className="flex items-baseline justify-center gap-2 mb-6">
-                <span className="text-5xl md:text-6xl font-bold">₦50,000</span>
+                <span className="text-5xl md:text-6xl font-bold">₦35,000</span>
               </div>
               <ul className="text-left space-y-3 mb-8 max-w-md mx-auto">
                 {[
