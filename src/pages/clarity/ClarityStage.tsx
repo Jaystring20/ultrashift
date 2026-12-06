@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useForm } from "react-hook-form";
@@ -15,12 +15,13 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft } from "lucide-react";
 import { STAGES, StageDef, findStage, stageIndex } from "@/lib/clarity/stages";
 import {
-  ClarityState,
   FieldValue,
   isStageUnlocked,
   latestValue,
-  localClarityStore,
+  markStageComplete,
+  saveFields,
 } from "@/lib/clarity/store";
+import { useClarityState } from "@/lib/clarity/useClarityState";
 
 const stageKeys = STAGES.map((s) => s.key);
 
@@ -46,11 +47,7 @@ export default function ClarityStage() {
   const { stage: stageParam } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [state, setState] = useState<ClarityState | null>(null);
-
-  useEffect(() => {
-    setState(localClarityStore.load());
-  }, []);
+  const { status, state, error, reload } = useClarityState();
 
   const stage = findStage(stageParam);
   const schema = useMemo(
@@ -73,8 +70,24 @@ export default function ClarityStage() {
     values: defaults as Record<string, FieldValue>,
   });
 
-  if (!state) return null;
+  if (status === "loading") return null;
+  if (status === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
+  if (status === "error" || !state) {
+    return (
+      <Layout>
+        <section className="section-padding">
+          <div className="container-narrow max-w-3xl">
+            <p className="text-destructive">{error ?? "Could not load this stage."}</p>
+            <Button variant="link" className="px-0" onClick={reload}>
+              Try again
+            </Button>
+          </div>
+        </section>
+      </Layout>
+    );
+  }
   if (!stage) return <Navigate to="/clarity-lab/dashboard" replace />;
+  if (!state.cohortId) return <Navigate to="/clarity-lab/dashboard" replace />;
 
   if (!isStageUnlocked(state, stageKeys, stage.key)) {
     return <Navigate to="/clarity-lab/dashboard" replace />;
@@ -84,16 +97,27 @@ export default function ClarityStage() {
   const nextKey = stageKeys[idx + 1];
   const savedAt = state.completed[stage.key];
 
-  const onSubmit = (values: Record<string, FieldValue>) => {
+  const onSubmit = async (values: Record<string, FieldValue>) => {
     // Keep optional fields as empty strings, not undefined.
     const cleaned: Record<string, FieldValue> = {};
     for (const f of stage.fields) {
       const v = values[f.key];
       cleaned[f.key] = f.kind === "checkbox" ? Boolean(v) : String(v ?? "").trim();
     }
-    localClarityStore.saveFields(stage.key, cleaned);
-    const next = localClarityStore.markComplete(stage.key);
-    setState(next);
+    try {
+      await saveFields(state, stage.key, cleaned);
+      await markStageComplete(state, stage.key);
+    } catch (e) {
+      toast({
+        title: "Not saved",
+        description:
+          e instanceof Error
+            ? e.message
+            : "Something went wrong. Your answers are still in the form, so try again.",
+        variant: "destructive",
+      });
+      return;
+    }
     toast({
       title: "Saved",
       description: nextKey
