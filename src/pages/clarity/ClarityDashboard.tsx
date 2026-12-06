@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { Layout } from "@/components/layout/Layout";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, Lock, ArrowRight } from "lucide-react";
+import { STAGES } from "@/lib/clarity/stages";
+import {
+  ClarityState,
+  isStageUnlocked,
+  localClarityStore,
+} from "@/lib/clarity/store";
+
+const stageKeys = STAGES.map((s) => s.key);
+
+export default function ClarityDashboard() {
+  const [state, setState] = useState<ClarityState | null>(null);
+
+  useEffect(() => {
+    setState(localClarityStore.load());
+  }, []);
+
+  if (!state) return null;
+
+  const completedCount = STAGES.filter((s) => state.completed[s.key]).length;
+
+  return (
+    <Layout>
+      <Helmet>
+        <title>Clarity Lab Dashboard | Ultrashift</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+
+      <section className="section-padding">
+        <div className="container-narrow">
+          <p className="text-sm font-semibold uppercase tracking-wide text-primary mb-2">
+            Clarity Lab
+          </p>
+          <h1 className="mb-4">Clarity of Self</h1>
+          <p className="text-muted-foreground mb-2 max-w-2xl">
+            Work through each stage in order. Each stage saves as you go, and the
+            next one opens when the current one is complete.
+          </p>
+          <p className="text-sm text-muted-foreground mb-10">
+            {completedCount} of {STAGES.length} stages complete. Entries are saved on
+            this device for now.
+          </p>
+
+          <div className="space-y-4">
+            {STAGES.map((stage, i) => {
+              const unlocked = isStageUnlocked(state, stageKeys, stage.key);
+              const done = Boolean(state.completed[stage.key]);
+              const body = (
+                <CardContent className="p-6 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">
+                      Stage {i} · {stage.slides}
+                    </p>
+                    <h2 className="text-lg font-semibold">{stage.title}</h2>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    {done ? (
+                      <Badge variant="secondary">
+                        <CheckCircle2 className="h-4 w-4 mr-1" /> Complete
+                      </Badge>
+                    ) : unlocked ? (
+                      <Badge>
+                        Open <ArrowRight className="h-4 w-4 ml-1" />
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">
+                        <Lock className="h-4 w-4 mr-1" /> Locked
+                      </Badge>
+                    )}
+                  </div>
+                </CardContent>
+              );
+
+              return unlocked ? (
+                <Link
+                  key={stage.key}
+                  to={`/clarity-lab/dashboard/${stage.key}`}
+                  className="block"
+                >
+                  <Card className="hover:shadow-md transition-shadow">{body}</Card>
+                </Link>
+              ) : (
+                <Card key={stage.key} className="opacity-60">
+                  {body}
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </Layout>
+  );
+}
