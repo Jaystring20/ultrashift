@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
@@ -7,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Lock, ArrowRight } from "lucide-react";
 import { STAGES } from "@/lib/clarity/stages";
 import { isStageUnlocked } from "@/lib/clarity/store";
+import { checkAdmin } from "@/lib/clarity/admin";
 import { useClarityState } from "@/lib/clarity/useClarityState";
 import { supabase } from "@/lib/supabase";
 
@@ -14,6 +16,13 @@ const stageKeys = STAGES.map((s) => s.key);
 
 export default function ClarityDashboard() {
   const { status, state, error, reload } = useClarityState();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    checkAdmin()
+      .then((admin) => setIsAdmin(admin === true))
+      .catch(() => setIsAdmin(false));
+  }, []);
 
   if (status === "loading") return null;
   if (status === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
@@ -39,9 +48,16 @@ export default function ClarityDashboard() {
               </p>
               <h1 className="mb-2">Clarity of Self</h1>
             </div>
-            <Button variant="outline" size="sm" onClick={signOut}>
-              Sign out
-            </Button>
+            <div className="flex items-center gap-2">
+              {isAdmin && (
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/clarity-lab/admin">Admin</Link>
+                </Button>
+              )}
+              <Button variant="outline" size="sm" onClick={signOut}>
+                Sign out
+              </Button>
+            </div>
           </div>
 
           {status === "error" && (
