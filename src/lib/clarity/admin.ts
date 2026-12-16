@@ -26,9 +26,10 @@ export interface EnrolmentRow {
 
 // null when nobody is signed in; otherwise whether the signed-in user is an admin.
 export async function checkAdmin(): Promise<boolean | null> {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError) throw userError;
-  const user = userData.user;
+  // getSession does not throw when nobody is signed in, unlike getUser.
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+  const user = sessionData.session?.user;
   if (!user) return null;
 
   const { data, error } = await supabase

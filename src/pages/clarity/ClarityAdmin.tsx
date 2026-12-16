@@ -28,7 +28,7 @@ const schema = z.object({
 
 type Values = z.infer<typeof schema>;
 
-type Phase = "loading" | "signed-out" | "forbidden" | "ready";
+type Phase = "loading" | "signed-out" | "forbidden" | "error" | "ready";
 
 export default function ClarityAdmin() {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -57,8 +57,9 @@ export default function ClarityAdmin() {
       setPageError(null);
       setPhase("ready");
     } catch (e) {
+      // Never show the admin forms when the check itself failed.
       setPageError(e instanceof Error ? e.message : "Something went wrong loading the admin view.");
-      setPhase("ready");
+      setPhase("error");
     }
     // form is stable from useForm; reload only needs to run once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,6 +130,10 @@ export default function ClarityAdmin() {
           <h1 className="mb-6">Enrolments and payments</h1>
 
           {phase === "loading" && <p className="text-muted-foreground">Loading…</p>}
+
+          {phase === "error" && (
+            <p className="text-destructive">{pageError}</p>
+          )}
 
           {phase === "forbidden" && (
             <p className="text-destructive">
