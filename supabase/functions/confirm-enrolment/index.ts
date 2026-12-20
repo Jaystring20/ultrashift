@@ -1,5 +1,6 @@
 // Confirms a bank-transfer payment for an enrolment, creates the participant's
 // account and cohort membership, then sends the sign-in (magic-link) email.
+// Refuses to confirm until the participant has uploaded a payment receipt.
 //
 // Called by the admin dashboard with the admin's session token. Only rows in
 // the `admins` table may call it. Uses the service role key, which Supabase
@@ -105,7 +106,7 @@ Deno.serve(async (req) => {
 
   const { data: enrolment, error: loadError } = await admin
     .from("enrolments")
-    .select("id, cohort_id, email, payment_status, user_id")
+    .select("id, cohort_id, email, payment_status, user_id, receipt_uploaded_at")
     .eq("id", enrolmentId)
     .maybeSingle();
   if (loadError) {
@@ -113,6 +114,12 @@ Deno.serve(async (req) => {
     return json({ error: "Could not load the enrolment" }, 500, cors);
   }
   if (!enrolment) return json({ error: "Enrolment not found" }, 404, cors);
+
+  // 2b. Receipt gate: no account and no access until the participant has sent a receipt.
+  // Skipped for rows already confirmed, so a resend of the sign-in email still works.
+  if (enrolment.payment_status !== "confirmed" && !enrolment.receipt_uploaded_at) {
+    return json({ error: "The participant has not uploaded a payment receipt yet" }, 409, cors);
+  }
 
   try {
     // 3. Confirm payment (skipped if already confirmed, so this is safe to repeat).

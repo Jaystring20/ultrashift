@@ -18,6 +18,7 @@ import {
   type CohortRow,
   type EnrolmentRow,
 } from "@/lib/clarity/admin";
+import { getReceiptLink } from "@/lib/clarity/receipts";
 
 const schema = z.object({
   cohortId: z.string().min(1, "Choose a cohort"),
@@ -37,6 +38,7 @@ export default function ClarityAdmin() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string, string>>({});
+  const [receiptUrls, setReceiptUrls] = useState<Record<string, string>>({});
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -111,6 +113,29 @@ export default function ClarityAdmin() {
     }
   };
 
+  const onViewReceipt = async (row: EnrolmentRow) => {
+    setNotice((n) => ({ ...n, [row.id]: "" }));
+    try {
+      const url = await getReceiptLink(row.id);
+      setReceiptUrls((u) => ({ ...u, [row.id]: url }));
+    } catch (e) {
+      setNotice((n) => ({
+        ...n,
+        [row.id]: e instanceof Error ? e.message : "Could not open the receipt.",
+      }));
+    }
+  };
+
+  const onCopyReceiptLink = async (row: EnrolmentRow) => {
+    const link = `${window.location.origin}/clarity-lab/receipt/${row.receipt_token}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setNotice((n) => ({ ...n, [row.id]: "Receipt link copied. Send it to the participant." }));
+    } catch {
+      setNotice((n) => ({ ...n, [row.id]: `Copy this link: ${link}` }));
+    }
+  };
+
   if (phase === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
 
   const cohortName = (id: string) => cohorts.find((c) => c.id === id)?.name ?? "Unknown cohort";
@@ -149,8 +174,9 @@ export default function ClarityAdmin() {
                 <CardContent className="p-6">
                   <h2 className="mb-4 text-xl">Add a participant</h2>
                   <p className="text-sm text-muted-foreground mb-4">
-                    Add them once they have registered and sent a bank transfer. Their account is
-                    created when you confirm the payment.
+                    After you add someone, copy their receipt link and send it to them. They upload
+                    their bank-transfer receipt there. Their account is created only when you
+                    confirm the payment, and confirming needs the receipt.
                   </p>
                   <form onSubmit={form.handleSubmit(onAdd)} className="grid gap-4 sm:grid-cols-2" noValidate>
                     <div className="space-y-2">
@@ -211,6 +237,28 @@ export default function ClarityAdmin() {
                           {row.email} · {cohortName(row.cohort_id)}
                           {row.payment_reference ? ` · ref ${row.payment_reference}` : ""}
                         </p>
+                        {row.receipt_uploaded_at ? (
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Receipt received {new Date(row.receipt_uploaded_at).toLocaleDateString()}
+                            {row.receipt_filename ? ` · ${row.receipt_filename}` : ""}
+                          </p>
+                        ) : (
+                          row.payment_status === "pending" && (
+                            <p className="text-sm text-muted-foreground mt-1">No receipt yet.</p>
+                          )
+                        )}
+                        {receiptUrls[row.id] && (
+                          <p className="text-sm mt-1">
+                            <a
+                              href={receiptUrls[row.id]}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="underline"
+                            >
+                              Open receipt (link expires in 5 minutes)
+                            </a>
+                          </p>
+                        )}
                         {notice[row.id] && (
                           <p className="text-sm mt-1">{notice[row.id]}</p>
                         )}
@@ -219,10 +267,23 @@ export default function ClarityAdmin() {
                         <Badge variant={row.payment_status === "confirmed" ? "default" : "secondary"}>
                           {row.payment_status === "confirmed" ? "Paid" : "Awaiting payment"}
                         </Badge>
+                        {row.receipt_uploaded_at && (
+                          <Button size="sm" variant="outline" onClick={() => onViewReceipt(row)}>
+                            View receipt
+                          </Button>
+                        )}
+                        {row.payment_status === "pending" && !row.receipt_uploaded_at && (
+                          <Button size="sm" variant="outline" onClick={() => onCopyReceiptLink(row)}>
+                            Copy receipt link
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant={row.payment_status === "confirmed" ? "outline" : "default"}
-                          disabled={busyId === row.id}
+                          disabled={
+                            busyId === row.id ||
+                            (row.payment_status === "pending" && !row.receipt_uploaded_at)
+                          }
                           onClick={() => onConfirm(row)}
                         >
                           {row.payment_status === "confirmed"

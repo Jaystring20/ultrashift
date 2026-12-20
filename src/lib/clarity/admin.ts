@@ -20,6 +20,9 @@ export interface EnrolmentRow {
   full_name: string;
   payment_status: PaymentStatus;
   payment_reference: string | null;
+  receipt_token: string;
+  receipt_filename: string | null;
+  receipt_uploaded_at: string | null;
   created_at: string;
   confirmed_at: string | null;
 }
@@ -46,7 +49,9 @@ export async function loadAdminData(): Promise<{ cohorts: CohortRow[]; enrolment
     supabase.from("cohorts").select("id, name").order("created_at", { ascending: true }),
     supabase
       .from("enrolments")
-      .select("id, cohort_id, email, full_name, payment_status, payment_reference, created_at, confirmed_at")
+      .select(
+        "id, cohort_id, email, full_name, payment_status, payment_reference, receipt_token, receipt_filename, receipt_uploaded_at, created_at, confirmed_at",
+      )
       .order("created_at", { ascending: false }),
   ]);
   if (cohortsRes.error) throw cohortsRes.error;
