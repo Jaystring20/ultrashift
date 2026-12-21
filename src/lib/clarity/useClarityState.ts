@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ClarityState, loadClarityState } from "@/lib/clarity/store";
+import { supabase } from "@/lib/supabase";
 
 export type ClarityStatus = "loading" | "signed-out" | "ready" | "error";
 
@@ -26,7 +27,20 @@ export function useClarityState() {
   }, []);
 
   useEffect(() => {
-    reload();
+    // Do not check the session on mount. When the page opens from a sign-in link,
+    // Supabase reads the link's token from the URL asynchronously, so an early check
+    // finds no user and sends the visitor back to sign-in. Wait for the auth event instead:
+    // INITIAL_SESSION fires after the URL has been processed.
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (
+        event === "INITIAL_SESSION" ||
+        event === "SIGNED_IN" ||
+        event === "SIGNED_OUT"
+      ) {
+        reload();
+      }
+    });
+    return () => data.subscription.unsubscribe();
   }, [reload]);
 
   return { status, state, error, reload };
