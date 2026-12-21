@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,6 +19,20 @@ type Values = z.infer<typeof schema>;
 
 export default function ClarityLogin() {
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
+
+  // If a session already exists on this device, skip the form and go to the dashboard.
+  // INITIAL_SESSION fires once Supabase has read any session from storage or the URL.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+        setSignedIn(Boolean(session));
+        setChecking(false);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useForm<Values>({
@@ -35,13 +50,20 @@ export default function ClarityLogin() {
       },
     });
     if (error) {
+      const limited =
+        error.status === 429 || error.code === "over_email_send_rate_limit";
       setServerError(
-        "We could not send a sign-in link. Check the email address, or ask your facilitator to confirm you are enrolled.",
+        limited
+          ? "Too many sign-in links were requested recently. Please wait about an hour, then try once more."
+          : "We could not send a sign-in link. Check the email address, or ask your facilitator to confirm you are enrolled.",
       );
       return;
     }
     setSentTo(values.email);
   };
+
+  if (checking) return null;
+  if (signedIn) return <Navigate to="/clarity-lab/dashboard" replace />;
 
   return (
     <Layout>
