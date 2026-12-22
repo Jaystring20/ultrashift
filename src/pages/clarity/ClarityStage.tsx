@@ -172,6 +172,16 @@ export default function ClarityStage() {
             </div>
           </div>
 
+          {stage.key === "frame" && (
+            <p className="mb-6">
+              <Link
+                to="/clarity-lab/dashboard/frame/assessment"
+                className="font-medium underline underline-offset-4 hover:text-primary"
+              >
+                Try the guided version (about 10 minutes)
+              </Link>
+            </p>
+          )}
           <p className="text-lg mb-2">{stage.encouragement}</p>
           <p className="text-muted-foreground mb-8">{stage.intro}</p>
 
