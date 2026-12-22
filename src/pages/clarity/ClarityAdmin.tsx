@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { openReceipt, receiptLinkFor } from "@/lib/clarity/receipts";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -460,6 +461,25 @@ function EnrolmentCard({
 }: CardProps) {
   const [code, setCode] = useState("");
   const [moveTo, setMoveTo] = useState(row.cohort_id);
+  const [receiptNote, setReceiptNote] = useState<string | null>(null);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(receiptLinkFor(row.receipt_token));
+      setReceiptNote("Receipt link copied. Send it to the participant.");
+    } catch {
+      setReceiptNote("Could not copy. The link is " + receiptLinkFor(row.receipt_token));
+    }
+  };
+
+  const view = async () => {
+    try {
+      await openReceipt(row.id);
+      setReceiptNote(null);
+    } catch (e) {
+      setReceiptNote(e instanceof Error ? e.message : "Could not open the receipt.");
+    }
+  };
   const pending = row.payment_status !== "confirmed";
   const reg = row.registration_data;
 
@@ -483,6 +503,13 @@ function EnrolmentCard({
               {row.discount_ngn > 0 ? ` − ${naira(row.discount_ngn)}` : ""} ={" "}
               <strong>{naira(row.amount_due_ngn)}</strong>
               {appliedCode ? ` (code ${appliedCode})` : ""}
+            {row.receipt_uploaded_at && (
+              <span className="block text-sm">
+                Receipt uploaded {new Date(row.receipt_uploaded_at).toLocaleString("en-NG")}
+                {row.receipt_filename ? ` (${row.receipt_filename})` : ""}
+              </span>
+            )}
+            {receiptNote && <span className="block text-sm">{receiptNote}</span>}
             </p>
             {notice && <p className="text-sm mt-1">{notice}</p>}
           </div>
@@ -490,6 +517,16 @@ function EnrolmentCard({
             <Badge variant={row.payment_status === "confirmed" ? "default" : "secondary"}>
               {row.payment_status === "confirmed" ? "Paid" : "Awaiting payment"}
             </Badge>
+            {pending && (
+              <Button size="sm" variant="outline" onClick={copyLink}>
+                Copy receipt link
+              </Button>
+            )}
+            {row.receipt_uploaded_at && (
+              <Button size="sm" variant="outline" onClick={view}>
+                View receipt
+              </Button>
+            )}
             <Button size="sm" variant={pending ? "default" : "outline"} disabled={busy} onClick={onConfirm}>
               {pending ? "Confirm payment" : "Resend sign-in email"}
             </Button>
