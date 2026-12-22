@@ -1,0 +1,120 @@
+import { useRef } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { Layout } from "@/components/layout/Layout";
+import AssessmentFlow from "@/components/clarity/AssessmentFlow";
+import { STAGES, findStage } from "@/lib/clarity/stages";
+import {
+  ASSESSMENT_ITEMS,
+  ASSESSMENT_STAGE_KEY,
+  Answers,
+  answerField,
+  noteField,
+} from "@/lib/clarity/assessment";
+import {
+  ClarityState,
+  isStageUnlocked,
+  latestValue,
+  loadClarityState,
+  markStageComplete,
+  saveFields,
+} from "@/lib/clarity/store";
+import { useClarityState } from "@/lib/clarity/useClarityState";
+
+const stageKeys = STAGES.map((s) => s.key);
+
+function initialAnswers(state: ClarityState): Answers {
+  const out: Answers = {};
+  for (const item of ASSESSMENT_ITEMS) {
+    const answer = latestValue(state, ASSESSMENT_STAGE_KEY, answerField(item.id));
+    const note = latestValue(state, ASSESSMENT_STAGE_KEY, noteField(item.id));
+    out[item.id] = {
+      answer: typeof answer === "string" && answer !== "" ? answer : undefined,
+      note: typeof note === "string" ? note : "",
+    };
+  }
+  return out;
+}
+
+export default function ClarityAssessment() {
+  const navigate = useNavigate();
+  const { status, state, error, reload } = useClarityState();
+  const stage = findStage(ASSESSMENT_STAGE_KEY);
+
+  // Writes run one after another. Each write reads the latest entries first, so the
+  // version numbers stay correct even when a note and an option are saved close together.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+
+  const enqueue = (task: () => Promise<void>) => {
+    const run = queue.current.then(task);
+    queue.current = run.catch(() => undefined);
+    return run;
+  };
+
+  const onSave = (itemId: string, patch: { answer?: string; note?: string }) =>
+    enqueue(async () => {
+      const fresh = await loadClarityState();
+      if (!fresh || !fresh.cohortId) throw new Error("Not enrolled in a cohort");
+      const values: Record<string, string> = {};
+      if (patch.answer !== undefined) values[answerField(itemId)] = patch.answer;
+      if (patch.note !== undefined) {
+        const note = patch.note.trim();
+        const previous = latestValue(fresh, ASSESSMENT_STAGE_KEY, noteField(itemId));
+        // Do not write an empty note as a first version: it adds nothing.
+        if (note !== "" || previous !== undefined) values[noteField(itemId)] = note;
+      }
+      await saveFields(fresh, ASSESSMENT_STAGE_KEY, values);
+    });
+
+  const onFinish = () =>
+    enqueue(async () => {
+      const fresh = await loadClarityState();
+      if (!fresh || !fresh.cohortId) throw new Error("Not enrolled in a cohort");
+      await markStageComplete(fresh, ASSESSMENT_STAGE_KEY);
+      const idx = stageKeys.indexOf(ASSESSMENT_STAGE_KEY);
+      const nextKey = stageKeys[idx + 1];
+      navigate(nextKey ? `/clarity-lab/dashboard/${nextKey}` : "/clarity-lab/dashboard");
+    });
+
+  if (status === "loading") return null;
+  if (status === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
+  if (status === "error" || !state) {
+    return (
+      <Layout>
+        <section className="section-padding">
+          <div className="container-narrow max-w-3xl">
+            <p className="text-muted-foreground">
+              {error ?? "We could not load this right now."}
+            </p>
+            <button type="button" className="underline mt-2" onClick={reload}>
+              Try again
+            </button>
+          </div>
+        </section>
+      </Layout>
+    );
+  }
+  if (!stage || !state.cohortId) return <Navigate to="/clarity-lab/dashboard" replace />;
+  if (!isStageUnlocked(state, stageKeys, stage.key)) {
+    return <Navigate to="/clarity-lab/dashboard" replace />;
+  }
+
+  return (
+    <Layout>
+      <Helmet>
+        <title>{`${stage.title} | Clarity Lab`}</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+      <AssessmentFlow
+        kicker={`${stage.kicker} · ${stage.slides}`}
+        title={stage.title}
+        intro={stage.intro}
+        items={ASSESSMENT_ITEMS}
+        initialAnswers={initialAnswers(state)}
+        onSave={onSave}
+        onFinish={onFinish}
+        onLeaveForNow={() => navigate("/clarity-lab/dashboard")}
+      />
+    </Layout>
+  );
+}

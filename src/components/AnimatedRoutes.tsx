@@ -10,6 +10,7 @@ import Insights from "@/pages/Insights";
 import ClarityLab from "@/pages/ClarityLab";
 import ClarityDashboard from "@/pages/clarity/ClarityDashboard";
 import ClarityStage from "@/pages/clarity/ClarityStage";
+import ClarityAssessment from "@/pages/clarity/ClarityAssessment";
 import ClarityLogin from "@/pages/clarity/ClarityLogin";
 import ClarityReceipt from "@/pages/clarity/ClarityReceipt";
 import ClarityResetPassword from "@/pages/clarity/ClarityResetPassword";
@@ -34,6 +35,7 @@ export function AnimatedRoutes() {
         <Route path="/clarity-lab/sign-in" element={<PageTransition><ClarityLogin /></PageTransition>} />
         <Route path="/clarity-lab/admin" element={<PageTransition><ClarityAdmin /></PageTransition>} />
         <Route path="/clarity-lab/dashboard" element={<PageTransition><ClarityDashboard /></PageTransition>} />
+        <Route path="/clarity-lab/dashboard/frame/assessment" element={<PageTransition><ClarityAssessment /></PageTransition>} />
         <Route path="/clarity-lab/dashboard/:stage" element={<PageTransition><ClarityStage /></PageTransition>} />
         <Route path="/2026-coaching" element={<Navigate to="/clarity-lab" replace />} />
         <Route path="*" element={<PageTransition><NotFound /></PageTransition>} />
