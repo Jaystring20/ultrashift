@@ -11,6 +11,7 @@ import { CheckCircle2, Lock, ArrowRight } from "lucide-react";
 import { STAGES } from "@/lib/clarity/stages";
 import { isStageUnlocked } from "@/lib/clarity/store";
 import { checkAdmin } from "@/lib/clarity/admin";
+import { loadEarnedBadges, type EarnedBadge } from "@/lib/clarity/badges";
 import { useClarityState } from "@/lib/clarity/useClarityState";
 import { supabase } from "@/lib/supabase";
 
@@ -56,12 +57,19 @@ export default function ClarityDashboard() {
       .catch(() => setPayment(null));
   }, [status]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [badges, setBadges] = useState<EarnedBadge[]>([]);
 
   useEffect(() => {
     checkAdmin()
       .then((admin) => setIsAdmin(admin === true))
       .catch(() => setIsAdmin(false));
   }, []);
+
+  useEffect(() => {
+    loadEarnedBadges()
+      .then(setBadges)
+      .catch(() => setBadges([]));
+  }, [state]);
 
   if (status === "loading") return null;
   if (status === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
@@ -131,10 +139,20 @@ export default function ClarityDashboard() {
                 Work through each stage in order. Each stage saves as you go, and the next
                 one opens when the current one is complete.
               </p>
-              <p className="text-sm text-muted-foreground mb-10">
+              <p className="text-sm text-muted-foreground mb-4">
                 {STAGES.filter((s) => state.completed[s.key]).length} of {STAGES.length}{" "}
                 stages complete.
               </p>
+
+              {badges.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-10" aria-label="Your badges">
+                  {badges.map((b) => (
+                    <Badge key={b.key} variant="secondary">
+                      {b.name}
+                    </Badge>
+                  ))}
+                </div>
+              )}
 
               <div className="space-y-4">
                 {STAGES.map((stage, i) => {
