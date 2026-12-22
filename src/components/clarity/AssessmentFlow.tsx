@@ -290,7 +290,7 @@ export default function AssessmentFlow({
   // Question screen
   if (!current) return null;
   const selected = currentAnswer?.answer;
-  const canNext = isAnswered(selected) && selected !== SKIPPED && selected !== NOT_SURE;
+  const canNext = isAnswered(selected);
   const note = currentAnswer?.note ?? "";
   const selectedIndex = current ? current.options.findIndex((o) => o.key === selected) : -1;
 
@@ -410,7 +410,7 @@ export default function AssessmentFlow({
       </div>
 
       <div role="status" className="mt-4 min-h-[1.25rem] text-sm text-muted-foreground">
-        {!canNext && selected !== SKIPPED && selected !== NOT_SURE
+        {!canNext
           ? "Pick the one closest to you, or use Skip or Not sure."
           : saveLine}
       </div>
