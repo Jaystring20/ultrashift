@@ -22,7 +22,7 @@ const passwordSchema = z.object({
 
 type EmailValues = z.infer<typeof emailSchema>;
 type PasswordValues = z.infer<typeof passwordSchema>;
-type Mode = "password" | "link";
+type Mode = "password" | "link" | "reset";
 
 export default function ClarityLogin() {
   const [mode, setMode] = useState<Mode>("password");
@@ -52,6 +52,26 @@ export default function ClarityLogin() {
     resolver: zodResolver(passwordSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  const [resetSent, setResetSent] = useState(false);
+
+  const sendReset = async (values: EmailValues) => {
+    setServerError(null);
+    const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
+      redirectTo: `${window.location.origin}/clarity-lab/reset-password`,
+    });
+    if (error) {
+      const limited = error.status === 429 || error.code === "over_email_send_rate_limit";
+      setServerError(
+        limited
+          ? "Too many emails were requested recently. Please wait about an hour, then try once more."
+          : "We could not send the reset email. Try again in a moment.",
+      );
+      return;
+    }
+    // Same message whether or not the email has an account, so the form reveals nothing.
+    setResetSent(true);
+  };
 
   const sendLink = async (values: EmailValues) => {
     setServerError(null);
@@ -117,6 +137,37 @@ export default function ClarityLogin() {
                     spam folder.
                   </p>
                 </div>
+              ) : mode === "reset" ? (
+                resetSent ? (
+                  <p>
+                    If an account exists for that email, we have sent a link to choose a new
+                    password. Check your spam folder if it does not arrive.
+                  </p>
+                ) : (
+                  <form onSubmit={linkForm.handleSubmit(sendReset)} className="space-y-4" noValidate>
+                    <div className="space-y-2">
+                      <Label htmlFor="reset-email">Email</Label>
+                      <Input id="reset-email" type="email" autoComplete="email" {...linkForm.register("email")} />
+                      {linkForm.formState.errors.email && (
+                        <p className="text-sm text-destructive">{linkForm.formState.errors.email.message}</p>
+                      )}
+                    </div>
+                    {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+                    <Button type="submit" className="w-full" disabled={linkForm.formState.isSubmitting}>
+                      Email me a reset link
+                    </Button>
+                    <button
+                      type="button"
+                      className="w-full text-sm text-muted-foreground hover:text-foreground"
+                      onClick={() => {
+                        setServerError(null);
+                        setMode("password");
+                      }}
+                    >
+                      Back to sign in
+                    </button>
+                  </form>
+                )
               ) : mode === "password" ? (
                 <form
                   onSubmit={passwordForm.handleSubmit(signInWithPassword)}
@@ -159,6 +210,17 @@ export default function ClarityLogin() {
                     }}
                   >
                     No password yet? Email me a sign-in link instead
+                  </button>
+                  <button
+                    type="button"
+                    className="w-full text-sm text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setServerError(null);
+                      setResetSent(false);
+                      setMode("reset");
+                    }}
+                  >
+                    Forgot password?
                   </button>
                 </form>
               ) : (
