@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadMyPayment, type MyPayment } from "@/lib/clarity/payment";
+import SetPassword from "@/components/clarity/SetPassword";
 import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
@@ -110,6 +111,8 @@ export default function ClarityDashboard() {
           )}
 
           {payment && <PaymentCard payment={payment} />}
+
+          <SetPassword />
 
           {state && !state.cohortId && (
             <Card>
