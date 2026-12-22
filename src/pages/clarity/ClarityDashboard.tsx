@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Lock, ArrowRight } from "lucide-react";
 import { STAGES } from "@/lib/clarity/stages";
 import { JourneyLenses } from "@/components/clarity/JourneyLenses";
+import { exportLensPdf } from "@/lib/clarity/exportPdf";
 import { ClarityBottomNav } from "@/components/clarity/ClarityBottomNav";
 import { isStageUnlocked } from "@/lib/clarity/store";
 import { checkAdmin } from "@/lib/clarity/admin";
@@ -150,7 +151,10 @@ export default function ClarityDashboard() {
                 stages complete.
               </p>
 
-              <JourneyLenses completed={state.completed} />
+              <JourneyLenses
+                completed={state.completed}
+                onExport={(lensKey) => exportLensPdf(state, lensKey)}
+              />
 
               {badges.length > 0 && (
                 <div id="badges" className="flex flex-wrap gap-2 mb-10" aria-label="Your badges">
