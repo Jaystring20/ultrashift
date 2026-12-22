@@ -12,12 +12,22 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   addEnrolment,
+  applyPromo,
   checkAdmin,
   confirmPayment,
+  createPromo,
+  friendlyError,
   loadAdminData,
+  moveEnrolment,
+  removePromo,
+  setPromoActive,
   type CohortRow,
   type EnrolmentRow,
+  type PromoRow,
 } from "@/lib/clarity/admin";
+
+const naira = (n: number | null | undefined) =>
+  n == null ? "—" : `₦${Number(n).toLocaleString("en-NG")}`;
 
 const schema = z.object({
   cohortId: z.string().min(1, "Choose a cohort"),
@@ -26,7 +36,27 @@ const schema = z.object({
   paymentReference: z.string().trim().max(200).optional(),
 });
 
+const promoSchema = z
+  .object({
+    code: z.string().trim().min(3, "At least 3 characters").max(40).regex(/^[A-Za-z0-9_-]+$/, "Letters, numbers, - or _ only"),
+    kind: z.enum(["percent", "fixed", "both"]),
+    percentOff: z.coerce.number().optional(),
+    fixedOff: z.coerce.number().optional(),
+    expiresAt: z.string().min(1, "Choose an expiry date"),
+    maxUses: z.coerce.number().int().positive().optional(),
+    cohortId: z.string().optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.kind !== "fixed" && !(v.percentOff && v.percentOff > 0 && v.percentOff <= 100)) {
+      ctx.addIssue({ code: "custom", path: ["percentOff"], message: "Enter a percentage from 1 to 100" });
+    }
+    if (v.kind !== "percent" && !(v.fixedOff && v.fixedOff > 0)) {
+      ctx.addIssue({ code: "custom", path: ["fixedOff"], message: "Enter a naira amount" });
+    }
+  });
+
 type Values = z.infer<typeof schema>;
+type PromoValues = z.infer<typeof promoSchema>;
 
 type Phase = "loading" | "signed-out" | "forbidden" | "error" | "ready";
 
@@ -34,6 +64,7 @@ export default function ClarityAdmin() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [cohorts, setCohorts] = useState<CohortRow[]>([]);
   const [enrolments, setEnrolments] = useState<EnrolmentRow[]>([]);
+  const [promos, setPromos] = useState<PromoRow[]>([]);
   const [pageError, setPageError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string, string>>({});
@@ -41,6 +72,11 @@ export default function ClarityAdmin() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { cohortId: "", fullName: "", email: "", paymentReference: "" },
+  });
+
+  const promoForm = useForm<PromoValues>({
+    resolver: zodResolver(promoSchema),
+    defaultValues: { code: "", kind: "percent", percentOff: undefined, fixedOff: undefined, expiresAt: "", maxUses: undefined, cohortId: "" },
   });
 
   const reload = useCallback(async () => {
@@ -51,6 +87,7 @@ export default function ClarityAdmin() {
       const data = await loadAdminData();
       setCohorts(data.cohorts);
       setEnrolments(data.enrolments);
+      setPromos(data.promos);
       if (data.cohorts.length && !form.getValues("cohortId")) {
         form.setValue("cohortId", data.cohorts[0].id);
       }
@@ -58,7 +95,7 @@ export default function ClarityAdmin() {
       setPhase("ready");
     } catch (e) {
       // Never show the admin forms when the check itself failed.
-      setPageError(e instanceof Error ? e.message : "Something went wrong loading the admin view.");
+      setPageError(friendlyError(e));
       setPhase("error");
     }
     // form is stable from useForm; reload only needs to run once on mount.
@@ -68,6 +105,8 @@ export default function ClarityAdmin() {
   useEffect(() => {
     reload();
   }, [reload]);
+
+  const say = (id: string, message: string) => setNotice((n) => ({ ...n, [id]: message }));
 
   const onAdd = async (values: Values) => {
     setPageError(null);
@@ -91,29 +130,85 @@ export default function ClarityAdmin() {
 
   const onConfirm = async (row: EnrolmentRow) => {
     setBusyId(row.id);
-    setNotice((n) => ({ ...n, [row.id]: "" }));
+    say(row.id, "");
     try {
       const result = await confirmPayment(row.id);
-      setNotice((n) => ({
-        ...n,
-        [row.id]: result.emailSent
+      say(
+        row.id,
+        result.emailSent
           ? `Confirmed. Sign-in email sent to ${row.email}.`
           : `Confirmed, but the sign-in email did not send. Press "Resend sign-in email".`,
-      }));
+      );
       await reload();
     } catch (e) {
-      setNotice((n) => ({
-        ...n,
-        [row.id]: e instanceof Error ? e.message : "Could not confirm payment.",
-      }));
+      say(row.id, friendlyError(e));
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const onApplyPromo = async (row: EnrolmentRow, code: string) => {
+    try {
+      const amount = await applyPromo(row.id, code);
+      say(row.id, `Code applied. ${naira(amount)} is now due.`);
+      await reload();
+    } catch (e) {
+      say(row.id, friendlyError(e));
+    }
+  };
+
+  const onRemovePromo = async (row: EnrolmentRow) => {
+    try {
+      await removePromo(row.id);
+      say(row.id, "Code removed. The full price is due again.");
+      await reload();
+    } catch (e) {
+      say(row.id, friendlyError(e));
+    }
+  };
+
+  const onMove = async (row: EnrolmentRow, cohortId: string) => {
+    try {
+      await moveEnrolment(row.id, cohortId);
+      say(row.id, "Moved to the new cohort.");
+      await reload();
+    } catch (e) {
+      say(row.id, friendlyError(e));
+    }
+  };
+
+  const onCreatePromo = async (values: PromoValues) => {
+    try {
+      await createPromo({
+        code: values.code,
+        kind: values.kind,
+        percentOff: values.percentOff,
+        fixedOff: values.fixedOff,
+        expiresAt: values.expiresAt,
+        maxUses: values.maxUses,
+        cohortId: values.cohortId,
+      });
+      promoForm.reset({ ...values, code: "", percentOff: undefined, fixedOff: undefined, maxUses: undefined });
+      await reload();
+    } catch (e) {
+      setPageError(friendlyError(e));
+    }
+  };
+
+  const onTogglePromo = async (promo: PromoRow) => {
+    try {
+      await setPromoActive(promo.id, !promo.active);
+      await reload();
+    } catch (e) {
+      setPageError(friendlyError(e));
     }
   };
 
   if (phase === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
 
   const cohortName = (id: string) => cohorts.find((c) => c.id === id)?.name ?? "Unknown cohort";
+  const promoCode = (id: string | null) => promos.find((p) => p.id === id)?.code ?? null;
+  const promoKind = kindWatch(promoForm.watch("kind"));
 
   return (
     <Layout>
@@ -131,9 +226,7 @@ export default function ClarityAdmin() {
 
           {phase === "loading" && <p className="text-muted-foreground">Loading…</p>}
 
-          {phase === "error" && (
-            <p className="text-destructive">{pageError}</p>
-          )}
+          {phase === "error" && <p className="text-destructive">{pageError}</p>}
 
           {phase === "forbidden" && (
             <p className="text-destructive">
@@ -162,7 +255,7 @@ export default function ClarityAdmin() {
                       >
                         {cohorts.map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name}
+                            {c.name} ({naira(c.price_ngn)})
                           </option>
                         ))}
                       </select>
@@ -197,41 +290,128 @@ export default function ClarityAdmin() {
                 </CardContent>
               </Card>
 
-              <div className="space-y-3">
-                <h2 className="text-xl">Participants</h2>
-                {enrolments.length === 0 && (
-                  <p className="text-muted-foreground">No participants yet.</p>
-                )}
-                {enrolments.map((row) => (
-                  <Card key={row.id}>
-                    <CardContent className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="font-semibold">{row.full_name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {row.email} · {cohortName(row.cohort_id)}
-                          {row.payment_reference ? ` · ref ${row.payment_reference}` : ""}
-                        </p>
-                        {notice[row.id] && (
-                          <p className="text-sm mt-1">{notice[row.id]}</p>
+              <Card>
+                <CardContent className="p-6">
+                  <h2 className="mb-4 text-xl">Promo codes</h2>
+                  <form onSubmit={promoForm.handleSubmit(onCreatePromo)} className="grid gap-4 sm:grid-cols-3" noValidate>
+                    <div className="space-y-2">
+                      <Label htmlFor="promo-code">Code</Label>
+                      <Input id="promo-code" placeholder="EARLYBIRD" {...promoForm.register("code")} />
+                      {promoForm.formState.errors.code && (
+                        <p className="text-sm text-destructive">{promoForm.formState.errors.code.message}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="promo-kind">Type</Label>
+                      <select
+                        id="promo-kind"
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        {...promoForm.register("kind")}
+                      >
+                        <option value="percent">Percentage off</option>
+                        <option value="fixed">Fixed amount off</option>
+                        <option value="both">Percentage and fixed amount</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="promo-expires">Expires on</Label>
+                      <Input id="promo-expires" type="date" {...promoForm.register("expiresAt")} />
+                      {promoForm.formState.errors.expiresAt && (
+                        <p className="text-sm text-destructive">{promoForm.formState.errors.expiresAt.message}</p>
+                      )}
+                    </div>
+                    {promoKind !== "fixed" && (
+                      <div className="space-y-2">
+                        <Label htmlFor="promo-percent">Percent off</Label>
+                        <Input id="promo-percent" type="number" min={1} max={100} {...promoForm.register("percentOff")} />
+                        {promoForm.formState.errors.percentOff && (
+                          <p className="text-sm text-destructive">{promoForm.formState.errors.percentOff.message}</p>
                         )}
                       </div>
-                      <div className="flex items-center gap-3">
-                        <Badge variant={row.payment_status === "confirmed" ? "default" : "secondary"}>
-                          {row.payment_status === "confirmed" ? "Paid" : "Awaiting payment"}
-                        </Badge>
-                        <Button
-                          size="sm"
-                          variant={row.payment_status === "confirmed" ? "outline" : "default"}
-                          disabled={busyId === row.id}
-                          onClick={() => onConfirm(row)}
-                        >
-                          {row.payment_status === "confirmed"
-                            ? "Resend sign-in email"
-                            : "Confirm payment"}
-                        </Button>
+                    )}
+                    {promoKind !== "percent" && (
+                      <div className="space-y-2">
+                        <Label htmlFor="promo-fixed">Naira off</Label>
+                        <Input id="promo-fixed" type="number" min={1} {...promoForm.register("fixedOff")} />
+                        {promoForm.formState.errors.fixedOff && (
+                          <p className="text-sm text-destructive">{promoForm.formState.errors.fixedOff.message}</p>
+                        )}
                       </div>
-                    </CardContent>
-                  </Card>
+                    )}
+                    <div className="space-y-2">
+                      <Label htmlFor="promo-max">Max uses (optional)</Label>
+                      <Input id="promo-max" type="number" min={1} {...promoForm.register("maxUses")} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="promo-cohort">Only for cohort (optional)</Label>
+                      <select
+                        id="promo-cohort"
+                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        {...promoForm.register("cohortId")}
+                      >
+                        <option value="">Any cohort</option>
+                        {cohorts.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3">
+                      <Button type="submit" disabled={promoForm.formState.isSubmitting}>
+                        Create code
+                      </Button>
+                    </div>
+                  </form>
+
+                  <div className="mt-6 divide-y">
+                    {promos.length === 0 && <p className="text-sm text-muted-foreground">No codes yet.</p>}
+                    {promos.map((p) => {
+                      const expired = new Date(p.expires_at) <= new Date();
+                      const used = p.max_uses != null && p.uses >= p.max_uses;
+                      return (
+                        <div key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <p className="font-semibold">{p.code}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {describePromo(p)} · used {p.uses}
+                              {p.max_uses != null ? ` of ${p.max_uses}` : ""} · expires{" "}
+                              {new Date(p.expires_at).toLocaleDateString("en-NG")}
+                              {p.cohort_id ? ` · ${cohortName(p.cohort_id)} only` : ""}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={p.active && !expired && !used ? "default" : "secondary"}>
+                              {!p.active ? "Off" : expired ? "Expired" : used ? "Used up" : "Active"}
+                            </Badge>
+                            <Button size="sm" variant="outline" onClick={() => onTogglePromo(p)}>
+                              {p.active ? "Turn off" : "Turn on"}
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="space-y-3">
+                <h2 className="text-xl">Participants</h2>
+                {enrolments.length === 0 && <p className="text-muted-foreground">No participants yet.</p>}
+                {enrolments.map((row) => (
+                  <EnrolmentCard
+                    key={row.id}
+                    row={row}
+                    cohorts={cohorts}
+                    cohortName={cohortName}
+                    appliedCode={promoCode(row.promo_code_id)}
+                    busy={busyId === row.id}
+                    notice={notice[row.id]}
+                    onConfirm={() => onConfirm(row)}
+                    onApplyPromo={(code) => onApplyPromo(row, code)}
+                    onRemovePromo={() => onRemovePromo(row)}
+                    onMove={(cohortId) => onMove(row, cohortId)}
+                  />
                 ))}
               </div>
             </div>
@@ -239,5 +419,149 @@ export default function ClarityAdmin() {
         </div>
       </section>
     </Layout>
+  );
+}
+
+function kindWatch(kind: PromoValues["kind"] | undefined) {
+  return kind ?? "percent";
+}
+
+function describePromo(p: PromoRow): string {
+  const parts: string[] = [];
+  if (p.kind !== "fixed" && p.percent_off != null) parts.push(`${p.percent_off}% off`);
+  if (p.kind !== "percent" && p.fixed_off_ngn != null) parts.push(`${naira(p.fixed_off_ngn)} off`);
+  return parts.join(" + ");
+}
+
+interface CardProps {
+  row: EnrolmentRow;
+  cohorts: CohortRow[];
+  cohortName: (id: string) => string;
+  appliedCode: string | null;
+  busy: boolean;
+  notice?: string;
+  onConfirm: () => void;
+  onApplyPromo: (code: string) => void;
+  onRemovePromo: () => void;
+  onMove: (cohortId: string) => void;
+}
+
+function EnrolmentCard({
+  row,
+  cohorts,
+  cohortName,
+  appliedCode,
+  busy,
+  notice,
+  onConfirm,
+  onApplyPromo,
+  onRemovePromo,
+  onMove,
+}: CardProps) {
+  const [code, setCode] = useState("");
+  const [moveTo, setMoveTo] = useState(row.cohort_id);
+  const pending = row.payment_status !== "confirmed";
+  const reg = row.registration_data;
+
+  return (
+    <Card>
+      <CardContent className="p-4 space-y-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-semibold">
+              {row.full_name}
+              {row.source === "registration_form" && (
+                <span className="ml-2 text-xs font-normal text-muted-foreground">from the registration form</span>
+              )}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {row.email} · {cohortName(row.cohort_id)}
+              {row.payment_reference ? ` · ref ${row.payment_reference}` : ""}
+            </p>
+            <p className="text-sm mt-1">
+              Price {naira(row.base_price_ngn)}
+              {row.discount_ngn > 0 ? ` − ${naira(row.discount_ngn)}` : ""} ={" "}
+              <strong>{naira(row.amount_due_ngn)}</strong>
+              {appliedCode ? ` (code ${appliedCode})` : ""}
+            </p>
+            {notice && <p className="text-sm mt-1">{notice}</p>}
+          </div>
+          <div className="flex items-center gap-3">
+            <Badge variant={row.payment_status === "confirmed" ? "default" : "secondary"}>
+              {row.payment_status === "confirmed" ? "Paid" : "Awaiting payment"}
+            </Badge>
+            <Button size="sm" variant={pending ? "default" : "outline"} disabled={busy} onClick={onConfirm}>
+              {pending ? "Confirm payment" : "Resend sign-in email"}
+            </Button>
+          </div>
+        </div>
+
+        {pending && (
+          <div className="grid gap-3 sm:grid-cols-2 border-t pt-3">
+            <div className="flex gap-2 items-end">
+              <div className="flex-1 space-y-1">
+                <Label htmlFor={`code-${row.id}`}>Promo code</Label>
+                <Input
+                  id={`code-${row.id}`}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder={appliedCode ?? "Enter a code"}
+                  disabled={!!appliedCode}
+                />
+              </div>
+              {appliedCode ? (
+                <Button size="sm" variant="outline" onClick={onRemovePromo}>
+                  Remove
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" disabled={!code.trim()} onClick={() => onApplyPromo(code)}>
+                  Apply
+                </Button>
+              )}
+            </div>
+            <div className="flex gap-2 items-end">
+              <div className="flex-1 space-y-1">
+                <Label htmlFor={`move-${row.id}`}>Cohort</Label>
+                <select
+                  id={`move-${row.id}`}
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={moveTo}
+                  onChange={(e) => setMoveTo(e.target.value)}
+                >
+                  {cohorts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Button size="sm" variant="outline" disabled={moveTo === row.cohort_id} onClick={() => onMove(moveTo)}>
+                Move
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {reg && (
+          <details className="text-sm border-t pt-3">
+            <summary className="cursor-pointer text-muted-foreground">Registration details</summary>
+            <dl className="mt-2 grid gap-1 sm:grid-cols-[140px_1fr]">
+              <dt className="text-muted-foreground">Phone</dt>
+              <dd>{reg.phone || "—"}</dd>
+              <dt className="text-muted-foreground">City</dt>
+              <dd>{reg.city || "—"}</dd>
+              <dt className="text-muted-foreground">Occupation</dt>
+              <dd>{reg.occupation || "—"}</dd>
+              <dt className="text-muted-foreground">Focus</dt>
+              <dd>{[...(reg.focusAreas ?? []), reg.otherFocus].filter(Boolean).join(", ") || "—"}</dd>
+              <dt className="text-muted-foreground">Why join</dt>
+              <dd>{reg.whyJoin || "—"}</dd>
+              <dt className="text-muted-foreground">Expectations</dt>
+              <dd>{reg.expectations || "—"}</dd>
+            </dl>
+          </details>
+        )}
+      </CardContent>
+    </Card>
   );
 }
