@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { loadPaymentSettings, naira, type PaymentSettings } from "@/lib/clarity/settings";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
 import {
@@ -128,6 +129,10 @@ const registrationSchema = z.object({
 });
 
 const ClarityLab = () => {
+  const [payment, setPayment] = useState<PaymentSettings | null>(null);
+  useEffect(() => {
+    loadPaymentSettings().then(setPayment).catch(() => setPayment(null));
+  }, []);
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
@@ -462,7 +467,7 @@ const ClarityLab = () => {
                 Clarity Lab Cohort
               </p>
               <div className="flex items-baseline justify-center gap-2 mb-6">
-                <span className="text-5xl md:text-6xl font-bold">₦35,000</span>
+                <span className="text-5xl md:text-6xl font-bold">{naira(payment?.price_ngn)}</span>
               </div>
               <ul className="text-left space-y-3 mb-8 max-w-md mx-auto">
                 {[
@@ -617,25 +622,25 @@ const ClarityLab = () => {
                 <CardContent className="p-8">
                   <h3 className="text-xl font-bold mb-2">Payment Details</h3>
                   <p className="text-sm text-muted-foreground mb-6">
-                    Transfer ₦50,000 to the account below and submit the form. We'll confirm
+                    Transfer {naira(payment?.price_ngn)} to the account below and submit the form. We'll confirm
                     your seat within 24 hours.
                   </p>
                   <dl className="space-y-4 text-sm">
                     <div>
                       <dt className="text-muted-foreground">Bank</dt>
-                      <dd className="font-semibold">Moniepoint MFB</dd>
+                      <dd className="font-semibold">{payment?.bank ?? "—"}</dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Account Name</dt>
-                      <dd className="font-semibold">Ultrashift Limited — Adedotun Ayorinde Oyawoye</dd>
+                      <dd className="font-semibold">{payment?.account_name ?? "—"}</dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Account Number</dt>
-                      <dd className="font-semibold tracking-wider text-base">6715391751</dd>
+                      <dd className="font-semibold tracking-wider text-base">{payment?.account_number ?? "—"}</dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Amount</dt>
-                      <dd className="font-semibold text-base">₦35,000</dd>
+                      <dd className="font-semibold text-base">{naira(payment?.price_ngn)}</dd>
                     </div>
                   </dl>
                 </CardContent>

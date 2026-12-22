@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { openReceipt, receiptLinkFor } from "@/lib/clarity/receipts";
+import PaymentSettingsCard from "@/components/clarity/PaymentSettingsCard";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -237,6 +238,7 @@ export default function ClarityAdmin() {
 
           {phase === "ready" && (
             <div className="space-y-8">
+              <PaymentSettingsCard />
               {pageError && <p className="text-sm text-destructive">{pageError}</p>}
 
               <Card>
