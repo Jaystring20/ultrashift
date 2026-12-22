@@ -149,6 +149,30 @@ export default function ClarityStage() {
             {stage.kicker} · {stage.slides}
           </p>
           <h1 className="mb-4">{stage.title}</h1>
+          <div className="mb-8">
+            <div className="flex items-center justify-between text-sm text-muted-foreground mb-2">
+              <span>
+                Step {idx + 1} of {STAGES.length}
+              </span>
+              <span>About {stage.minutes} minutes</span>
+            </div>
+            <div className="flex gap-2" aria-hidden="true">
+              {STAGES.map((st, i) => (
+                <div
+                  key={st.key}
+                  className={`h-2 flex-1 rounded-full ${
+                    i < idx || state.completed[st.key]
+                      ? "bg-brand-green"
+                      : i === idx
+                        ? "bg-brand-blue"
+                        : "bg-muted"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <p className="text-lg mb-2">{stage.encouragement}</p>
           <p className="text-muted-foreground mb-8">{stage.intro}</p>
 
           <Card>
@@ -214,10 +238,10 @@ export default function ClarityStage() {
                   <p className="text-sm text-muted-foreground">
                     {savedAt
                       ? `Completed ${new Date(savedAt).toLocaleString()}. Saving again adds a new version.`
-                      : "Saving marks this stage complete and opens the next one."}
+                      : "Saving keeps your words. The next step opens as soon as you save."}
                   </p>
                   <Button type="submit" disabled={form.formState.isSubmitting}>
-                    {nextKey ? "Save and continue" : "Save"}
+                    {nextKey ? "Save and go to the next step" : "Save and finish"}
                   </Button>
                 </div>
               </form>

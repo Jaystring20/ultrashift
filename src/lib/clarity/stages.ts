@@ -20,6 +20,8 @@ export interface StageDef {
   intro: string;
   fields: FieldDef[];
   closing: string; // the takeaway line from the slide
+  minutes: number; // rough time to complete, shown to reassure people
+  encouragement: string; // warm line shown above the form
 }
 
 export const STAGES: StageDef[] = [
@@ -47,6 +49,8 @@ export const STAGES: StageDef[] = [
       },
     ],
     closing: "Self-understanding is the foundation—not the whole strategy.",
+    minutes: 3,
+    encouragement: "Welcome. There are no wrong answers here. Write as much or as little as feels true.",
   },
   {
     key: "frame",
@@ -58,25 +62,29 @@ export const STAGES: StageDef[] = [
     fields: [
       {
         key: "pattern",
-        label: "Know your patterns: which pattern do I want to watch this season?",
-        help: "Describe a recurring situation, reaction or habit you have noticed.",
+        label: "A pattern you keep noticing",
+        help: "A situation, reaction or habit that keeps coming back.",
         kind: "textarea",
         required: true,
       },
       {
         key: "driver",
-        label: "Understand your drivers: what usually pushes my choices?",
+        label: "What usually pushes your choices?",
+        help: "The feelings or needs behind your decisions.",
         kind: "textarea",
         required: true,
       },
       {
         key: "system",
-        label: "Design your systems: what would help me during a hard week?",
+        label: "What would help during a hard week?",
+        help: "One small support or routine you could lean on.",
         kind: "textarea",
         required: true,
       },
     ],
     closing: "Self-discovery turns self-knowledge into better decisions.",
+    minutes: 8,
+    encouragement: "Think of a recent week, not your whole life. Small, honest answers work best.",
   },
   {
     key: "personality",
@@ -120,6 +128,8 @@ export const STAGES: StageDef[] = [
     ],
     closing:
       "The purpose is insight and growth—not labels, excuses or limitations.",
+    minutes: 10,
+    encouragement: "Nothing here is a label. You are noticing, not grading yourself.",
   },
 ];
 
