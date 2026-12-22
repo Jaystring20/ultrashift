@@ -1,16 +1,20 @@
 // Admin (lead facilitator) data access for Clarity Lab.
 //
 // Reads and inserts go straight to Supabase under RLS (see
-// supabase/migrations/0002_admin_and_enrolments.sql). Confirming payment goes
-// through the confirm-enrolment Edge Function, because it needs the service role.
+// supabase/migrations/0002_admin_and_enrolments.sql and 0003_pricing_promos_registrations.sql).
+// Confirming payment goes through the confirm-enrolment Edge Function, because it needs
+// the service role. Promo codes and cohort moves go through database functions that
+// check admin status and apply their rules in one step.
 
 import { supabase } from "@/lib/supabase";
 
 export type PaymentStatus = "pending" | "confirmed";
+export type PromoKind = "percent" | "fixed" | "both";
 
 export interface CohortRow {
   id: string;
   name: string;
+  price_ngn: number;
 }
 
 export interface EnrolmentRow {
@@ -22,6 +26,36 @@ export interface EnrolmentRow {
   payment_reference: string | null;
   created_at: string;
   confirmed_at: string | null;
+  base_price_ngn: number | null;
+  discount_ngn: number;
+  amount_due_ngn: number | null;
+  promo_code_id: string | null;
+  source: "admin" | "registration_form";
+  registration_data: RegistrationData | null;
+}
+
+export interface RegistrationData {
+  phone?: string;
+  city?: string;
+  occupation?: string;
+  whyJoin?: string;
+  focusAreas?: string[];
+  otherFocus?: string;
+  expectations?: string;
+  receivedAt?: string;
+}
+
+export interface PromoRow {
+  id: string;
+  code: string;
+  kind: PromoKind;
+  percent_off: number | null;
+  fixed_off_ngn: number | null;
+  expires_at: string;
+  max_uses: number | null;
+  uses: number;
+  cohort_id: string | null;
+  active: boolean;
 }
 
 // null when nobody is signed in; otherwise whether the signed-in user is an admin.
@@ -41,19 +75,29 @@ export async function checkAdmin(): Promise<boolean | null> {
   return !!data;
 }
 
-export async function loadAdminData(): Promise<{ cohorts: CohortRow[]; enrolments: EnrolmentRow[] }> {
-  const [cohortsRes, enrolmentsRes] = await Promise.all([
-    supabase.from("cohorts").select("id, name").order("created_at", { ascending: true }),
+export async function loadAdminData(): Promise<{
+  cohorts: CohortRow[];
+  enrolments: EnrolmentRow[];
+  promos: PromoRow[];
+}> {
+  const [cohortsRes, enrolmentsRes, promosRes] = await Promise.all([
+    supabase.from("cohorts").select("id, name, price_ngn").order("created_at", { ascending: true }),
     supabase
       .from("enrolments")
-      .select("id, cohort_id, email, full_name, payment_status, payment_reference, created_at, confirmed_at")
+      .select("id, cohort_id, email, full_name, payment_status, payment_reference, created_at, confirmed_at, base_price_ngn, discount_ngn, amount_due_ngn, promo_code_id, source, registration_data")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("promo_codes")
+      .select("id, code, kind, percent_off, fixed_off_ngn, expires_at, max_uses, uses, cohort_id, active")
       .order("created_at", { ascending: false }),
   ]);
   if (cohortsRes.error) throw cohortsRes.error;
   if (enrolmentsRes.error) throw enrolmentsRes.error;
+  if (promosRes.error) throw promosRes.error;
   return {
-    cohorts: cohortsRes.data ?? [],
+    cohorts: (cohortsRes.data ?? []) as CohortRow[],
     enrolments: (enrolmentsRes.data ?? []) as EnrolmentRow[],
+    promos: (promosRes.data ?? []) as PromoRow[],
   };
 }
 
@@ -68,7 +112,58 @@ export async function addEnrolment(input: {
     email: input.email.trim().toLowerCase(),
     full_name: input.fullName.trim(),
     payment_reference: input.paymentReference.trim() || null,
+    source: "admin",
   });
+  if (error) throw error;
+}
+
+export async function applyPromo(enrolmentId: string, code: string): Promise<number> {
+  const { data, error } = await supabase.rpc("apply_promo_code", {
+    p_enrolment: enrolmentId,
+    p_code: code.trim(),
+  });
+  if (error) throw error;
+  return Number(data);
+}
+
+export async function removePromo(enrolmentId: string): Promise<void> {
+  const { error } = await supabase.rpc("remove_promo_code", { p_enrolment: enrolmentId });
+  if (error) throw error;
+}
+
+export async function moveEnrolment(enrolmentId: string, cohortId: string): Promise<void> {
+  const { error } = await supabase.rpc("move_enrolment", {
+    p_enrolment: enrolmentId,
+    p_cohort: cohortId,
+  });
+  if (error) throw error;
+}
+
+export interface NewPromo {
+  code: string;
+  kind: PromoKind;
+  percentOff?: number;
+  fixedOff?: number;
+  expiresAt: string; // yyyy-mm-dd, end of that day in Lagos time
+  maxUses?: number;
+  cohortId?: string;
+}
+
+export async function createPromo(input: NewPromo): Promise<void> {
+  const { error } = await supabase.from("promo_codes").insert({
+    code: input.code.trim().toUpperCase(),
+    kind: input.kind,
+    percent_off: input.kind === "fixed" ? null : input.percentOff ?? null,
+    fixed_off_ngn: input.kind === "percent" ? null : input.fixedOff ?? null,
+    expires_at: new Date(`${input.expiresAt}T23:59:59+01:00`).toISOString(),
+    max_uses: input.maxUses ?? null,
+    cohort_id: input.cohortId || null,
+  });
+  if (error) throw error;
+}
+
+export async function setPromoActive(promoId: string, active: boolean): Promise<void> {
+  const { error } = await supabase.from("promo_codes").update({ active }).eq("id", promoId);
   if (error) throw error;
 }
 
@@ -96,4 +191,12 @@ export async function confirmPayment(enrolmentId: string): Promise<ConfirmResult
     throw new Error(message);
   }
   return { emailSent: data?.emailSent ?? false };
+}
+
+// Plain-language message for a database error raised by the rules above.
+export function friendlyError(e: unknown): string {
+  if (e && typeof e === "object" && "message" in e) {
+    return String((e as { message: unknown }).message);
+  }
+  return e instanceof Error ? e.message : "Something went wrong. Try again.";
 }
