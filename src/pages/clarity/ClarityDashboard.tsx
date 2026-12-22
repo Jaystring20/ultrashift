@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { loadMyPayment, type MyPayment } from "@/lib/clarity/payment";
 import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
@@ -14,8 +15,45 @@ import { supabase } from "@/lib/supabase";
 
 const stageKeys = STAGES.map((s) => s.key);
 
+const naira = (n: number | null | undefined) =>
+  n == null ? "—" : `₦${Number(n).toLocaleString("en-NG")}`;
+
+function PaymentCard({ payment }: { payment: MyPayment }) {
+  const paid = payment.payment_status === "confirmed";
+  return (
+    <Card className="mb-8">
+      <CardContent className="p-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">Payment</p>
+          <p className="font-semibold">
+            {paid ? "Payment confirmed" : "Awaiting payment confirmation"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {naira(payment.base_price_ngn)}
+            {payment.discount_ngn > 0 ? ` less ${naira(payment.discount_ngn)} discount` : ""}
+            {" = "}
+            {naira(payment.amount_due_ngn)}
+            {paid && payment.confirmed_at
+              ? ` · confirmed ${new Date(payment.confirmed_at).toLocaleDateString("en-NG")}`
+              : ""}
+          </p>
+        </div>
+        <Badge variant={paid ? "default" : "secondary"}>{paid ? "Paid" : "Pending"}</Badge>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function ClarityDashboard() {
   const { status, state, error, reload } = useClarityState();
+  const [payment, setPayment] = useState<MyPayment | null>(null);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    loadMyPayment()
+      .then(setPayment)
+      .catch(() => setPayment(null));
+  }, [status]);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -70,6 +108,8 @@ export default function ClarityDashboard() {
               </CardContent>
             </Card>
           )}
+
+          {payment && <PaymentCard payment={payment} />}
 
           {state && !state.cohortId && (
             <Card>
