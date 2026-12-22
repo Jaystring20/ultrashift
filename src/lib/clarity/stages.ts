@@ -307,6 +307,13 @@ export const STAGES: StageDef[] = [
   },
 ];
 
+// The three lenses on the journey. Each lens groups the stages that belong to it.
+export const LENSES: { key: string; label: string; stageKeys: string[] }[] = [
+  { key: "self", label: "Self", stageKeys: ["welcome", "frame", "personality", "snapshot"] },
+  { key: "situation", label: "Situation", stageKeys: ["situation"] },
+  { key: "strategy", label: "Strategy", stageKeys: ["strategy"] },
+];
+
 export function findStage(key: string | undefined): StageDef | undefined {
   return STAGES.find((s) => s.key === key);
 }
