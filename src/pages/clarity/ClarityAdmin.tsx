@@ -529,7 +529,13 @@ function EnrolmentCard({
                 View receipt
               </Button>
             )}
-            <Button size="sm" variant={pending ? "default" : "outline"} disabled={busy} onClick={onConfirm}>
+            <Button
+              size="sm"
+              variant={pending ? "default" : "outline"}
+              disabled={busy || (pending && !row.receipt_uploaded_at)}
+              title={pending && !row.receipt_uploaded_at ? "Waiting for the participant's receipt" : undefined}
+              onClick={onConfirm}
+            >
               {pending ? "Confirm payment" : "Resend sign-in email"}
             </Button>
           </div>

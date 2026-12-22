@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
 
   const { data: enrolment, error: loadError } = await admin
     .from("enrolments")
-    .select("id, cohort_id, email, payment_status, user_id")
+    .select("id, cohort_id, email, payment_status, user_id, receipt_uploaded_at")
     .eq("id", enrolmentId)
     .maybeSingle();
   if (loadError) {
@@ -113,6 +113,12 @@ Deno.serve(async (req) => {
     return json({ error: "Could not load the enrolment" }, 500, cors);
   }
   if (!enrolment) return json({ error: "Enrolment not found" }, 404, cors);
+
+  // Receipt gate: no account and no access until the participant has sent a receipt.
+  // Skipped for rows already confirmed, so resending the sign-in email still works.
+  if (enrolment.payment_status !== "confirmed" && !enrolment.receipt_uploaded_at) {
+    return json({ error: "The participant has not uploaded a payment receipt yet" }, 409, cors);
+  }
 
   try {
     // 3. Confirm payment (skipped if already confirmed, so this is safe to repeat).
