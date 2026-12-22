@@ -12,6 +12,7 @@ import { STAGES } from "@/lib/clarity/stages";
 import { JourneyLenses } from "@/components/clarity/JourneyLenses";
 import { exportLensPdf } from "@/lib/clarity/exportPdf";
 import { ClarityBottomNav } from "@/components/clarity/ClarityBottomNav";
+import { InstallButton } from "@/components/clarity/InstallButton";
 import { isStageUnlocked } from "@/lib/clarity/store";
 import { checkAdmin } from "@/lib/clarity/admin";
 import { loadEarnedBadges, type EarnedBadge } from "@/lib/clarity/badges";
@@ -150,6 +151,10 @@ export default function ClarityDashboard() {
                 {STAGES.filter((s) => state.completed[s.key]).length} of {STAGES.length}{" "}
                 stages complete.
               </p>
+
+              <div className="mb-6">
+                <InstallButton />
+              </div>
 
               <JourneyLenses
                 completed={state.completed}
