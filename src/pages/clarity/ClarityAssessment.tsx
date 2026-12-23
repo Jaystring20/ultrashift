@@ -7,6 +7,7 @@ import { STAGES, findStage } from "@/lib/clarity/stages";
 import {
   ASSESSMENT_ITEMS,
   ASSESSMENT_STAGE_KEY,
+  AssessmentItem,
   Answers,
   answerField,
   noteField,
@@ -23,11 +24,11 @@ import { useClarityState } from "@/lib/clarity/useClarityState";
 
 const stageKeys = STAGES.map((s) => s.key);
 
-function initialAnswers(state: ClarityState): Answers {
+function initialAnswers(state: ClarityState, stageKey: string, items: AssessmentItem[]): Answers {
   const out: Answers = {};
-  for (const item of ASSESSMENT_ITEMS) {
-    const answer = latestValue(state, ASSESSMENT_STAGE_KEY, answerField(item.id));
-    const note = latestValue(state, ASSESSMENT_STAGE_KEY, noteField(item.id));
+  for (const item of items) {
+    const answer = latestValue(state, stageKey, answerField(item.id));
+    const note = latestValue(state, stageKey, noteField(item.id));
     out[item.id] = {
       answer: typeof answer === "string" && answer !== "" ? answer : undefined,
       note: typeof note === "string" ? note : "",
@@ -36,10 +37,21 @@ function initialAnswers(state: ClarityState): Answers {
   return out;
 }
 
-export default function ClarityAssessment() {
+export interface ClarityAssessmentProps {
+  // Defaults to the Frame assessment. Step 3 passes its own stage key and items.
+  stageKey?: string;
+  items?: AssessmentItem[];
+  intro?: string; // overrides the stage's intro text on the opening card
+}
+
+export default function ClarityAssessment({
+  stageKey = ASSESSMENT_STAGE_KEY,
+  items = ASSESSMENT_ITEMS,
+  intro,
+}: ClarityAssessmentProps) {
   const navigate = useNavigate();
   const { status, state, error, reload } = useClarityState();
-  const stage = findStage(ASSESSMENT_STAGE_KEY);
+  const stage = findStage(stageKey);
 
   // Writes run one after another. Each write reads the latest entries first, so the
   // version numbers stay correct even when a note and an option are saved close together.
@@ -59,19 +71,19 @@ export default function ClarityAssessment() {
       if (patch.answer !== undefined) values[answerField(itemId)] = patch.answer;
       if (patch.note !== undefined) {
         const note = patch.note.trim();
-        const previous = latestValue(fresh, ASSESSMENT_STAGE_KEY, noteField(itemId));
+        const previous = latestValue(fresh, stageKey, noteField(itemId));
         // Do not write an empty note as a first version: it adds nothing.
         if (note !== "" || previous !== undefined) values[noteField(itemId)] = note;
       }
-      await saveFields(fresh, ASSESSMENT_STAGE_KEY, values);
+      await saveFields(fresh, stageKey, values);
     });
 
   const onFinish = () =>
     enqueue(async () => {
       const fresh = await loadClarityState();
       if (!fresh || !fresh.cohortId) throw new Error("Not enrolled in a cohort");
-      await markStageComplete(fresh, ASSESSMENT_STAGE_KEY);
-      const idx = stageKeys.indexOf(ASSESSMENT_STAGE_KEY);
+      await markStageComplete(fresh, stageKey);
+      const idx = stageKeys.indexOf(stageKey);
       const nextKey = stageKeys[idx + 1];
       navigate(nextKey ? `/clarity-lab/dashboard/${nextKey}` : "/clarity-lab/dashboard");
     });
@@ -108,9 +120,9 @@ export default function ClarityAssessment() {
       <AssessmentFlow
         kicker={`${stage.kicker} · ${stage.slides}`}
         title={stage.title}
-        intro={stage.intro}
-        items={ASSESSMENT_ITEMS}
-        initialAnswers={initialAnswers(state)}
+        intro={intro ?? stage.intro}
+        items={items}
+        initialAnswers={initialAnswers(state, stageKey, items)}
         onSave={onSave}
         onFinish={onFinish}
         onLeaveForNow={() => navigate("/clarity-lab/dashboard")}
