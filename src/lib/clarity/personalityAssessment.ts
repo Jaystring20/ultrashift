@@ -52,7 +52,7 @@ const CORE_ITEMS: AssessmentItem[] = [
   {
     id: "t1",
     question: "Which tendencies feel most natural to me?",
-    help: "Pick up to two. The most natural one first. Balanced stands alone.",
+    help: "The most natural one first. Balanced stands alone.",
     maxPicks: 2,
     exclusive: [BALANCED],
     options: [

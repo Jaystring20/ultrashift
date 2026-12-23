@@ -81,6 +81,7 @@ function Ring({ map }: { map: Map }) {
           </g>
         );
       })}
+      <circle cx={CX} cy={CY} r={22} style={{ fill: "hsl(var(--background))" }} stroke="hsl(var(--foreground))" strokeWidth={1} />
       <text x={CX} y={CY} textAnchor="middle" dominantBaseline="middle" fontSize="10" style={{ fill: "hsl(var(--foreground))" }}>
         Me now
       </text>
