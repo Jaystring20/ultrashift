@@ -14,6 +14,7 @@ import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
 import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
 import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
 import type { ClarityState } from "@/lib/clarity/store";
+import { FacilitatorNotesCard } from "@/components/clarity/FacilitatorNotesCard";
 import { getMeaningReading } from "@/lib/clarity/meaningReading";
 
 type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
@@ -196,6 +197,8 @@ export default function ClarityParticipant() {
           </CardContent>
         </Card>
       )}
+
+      {hasAccount && <FacilitatorNotesCard enrolmentId={participant.id} />}
 
       {hasAccount && getMeaningReading(state) && (
         <Card>
