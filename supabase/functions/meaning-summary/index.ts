@@ -186,7 +186,8 @@ Deno.serve(async (req) => {
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle();
-    if (same) return json({ status: same.status, body: same.body }, 200, cors);
+    // Only approved text is ever returned to the participant. A draft or rejected body stays on the server.
+    if (same) return json({ status: same.status, body: same.status === "approved" ? same.body : null }, 200, cors);
 
     let text: string;
     try {
