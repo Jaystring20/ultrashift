@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { NOT_EXPLORED, type DiscoveryMap as Map, type TemperamentPart } from "@/lib/clarity/discoveryMap";
+import type { MeaningReading } from "@/lib/clarity/meaningReading";
 
 interface Props {
   map: Map;
@@ -115,6 +116,23 @@ function ListTemperament({ map }: { map: Map }) {
   );
 }
 
+function ReadingBlock({ title, reading }: { title: string; reading: MeaningReading }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      <p>{reading.headline}</p>
+      {reading.quotes.map((q, i) => (
+        <blockquote key={i} className="border-l-2 pl-3 text-sm text-muted-foreground">
+          {q}
+        </blockquote>
+      ))}
+      <p className="text-sm">
+        <span className="font-medium">To bring to your session:</span> {reading.question}
+      </p>
+    </div>
+  );
+}
+
 export function DiscoveryMap({ map }: Props) {
   const [view, setView] = useState<"ring" | "list">("ring");
   const light = lightTouchLine(map);
@@ -131,6 +149,23 @@ export function DiscoveryMap({ map }: Props) {
           ))}
         </ul>
       </section>
+
+      {map.meaning && (
+        <section aria-labelledby="meaning-heading" className="rounded-lg border bg-card p-4 space-y-6">
+          <div>
+            <h2 id="meaning-heading" className="text-base font-semibold">
+              Your meaning reading
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Built from your own answers. Quotes are your words, as you wrote them.
+            </p>
+          </div>
+          <ReadingBlock title="Self" reading={map.meaning.self} />
+          <ReadingBlock title="Situation" reading={map.meaning.situation} />
+          <ReadingBlock title="Strategy" reading={map.meaning.strategy} />
+          <ReadingBlock title="Putting it together" reading={map.meaning.combined} />
+        </section>
+      )}
 
       <section aria-labelledby="temperament-heading">
         <div className="flex items-center justify-between gap-3 mb-4">
