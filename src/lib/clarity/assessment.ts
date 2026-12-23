@@ -11,6 +11,8 @@ export const ASSESSMENT_STAGE_KEY = "frame";
 
 export const SKIPPED = "skipped";
 export const NOT_SURE = "not_sure";
+// Stored as the answer for an open prompt (an item with no options) once words are written.
+export const WRITTEN = "written";
 
 export interface AssessmentOption {
   key: string;
