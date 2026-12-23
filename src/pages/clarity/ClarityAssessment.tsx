@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
 import AssessmentFlow from "@/components/clarity/AssessmentFlow";
@@ -68,6 +68,8 @@ export interface ClarityAssessmentProps {
   // When set, finishing this part opens the next one on the same step and the stage is not
   // completed yet. When absent, finishing completes the stage, as before.
   nextPart?: { key: string; title: string } | null;
+  // A link shown above the flow, for example back to an earlier part.
+  topLink?: { to: string; label: string } | null;
 }
 
 export default function ClarityAssessment({
@@ -81,6 +83,7 @@ export default function ClarityAssessment({
   finishLabel,
   durationLabel,
   nextPart = null,
+  topLink = null,
 }: ClarityAssessmentProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -161,6 +164,16 @@ export default function ClarityAssessment({
         <title>{`${stage.title} | Clarity Lab`}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
+      {topLink && (
+        <div className="container-narrow max-w-xl px-5 pt-6">
+          <Link
+            to={topLink.to}
+            className="inline-flex min-h-[44px] items-center text-sm font-medium underline underline-offset-4"
+          >
+            {topLink.label}
+          </Link>
+        </div>
+      )}
       <AssessmentFlow
         kicker={kicker ?? `${stage.kicker} · ${stage.slides}`}
         title={title ?? stage.title}
