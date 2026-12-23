@@ -127,10 +127,11 @@ export async function fetchApprovedSummaries(): Promise<ApprovedSummary[]> {
 }
 
 // Whether the participant has recorded consent.
+// True only for consent to the current wording. Consent to an earlier wording must be given again.
 export async function hasConsent(): Promise<boolean> {
-  const { data, error } = await supabase.from("meaning_summary_consent").select("participant_id").maybeSingle();
+  const { data, error } = await supabase.from("meaning_summary_consent").select("consent_text").maybeSingle();
   if (error) throw error;
-  return Boolean(data);
+  return data?.consent_text === CONSENT_TEXT;
 }
 
 export async function withdrawConsent(): Promise<void> {

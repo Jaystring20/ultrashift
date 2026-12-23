@@ -26,6 +26,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const MODEL = Deno.env.get("MEANING_MODEL") ?? "claude-haiku-5-5";
 const MODEL_COMBINED = Deno.env.get("MEANING_MODEL_COMBINED") ?? "claude-sonnet-5-5";
 const MAX_BODY = 6000;
+// The consent text the person agrees to. It must match CONSENT_TEXT in the client. A row with any other
+// text (for example, consent given to an earlier wording) does not count, so people agree again.
+const CONSENT_TEXT = "Everything you answered in Self, Situation and Strategy, with the notes you wrote, will be sent to AssemblyAI, which passes them to the Claude model (by Anthropic) to write a short summary. AssemblyAI says it keeps no copy of the text of these requests or replies, only usage records, and does not use them for training. A copy of the summary is kept in Ultrashift's database until it is withdrawn or deleted. Your name, account details and contact details are not sent, and email addresses, phone numbers and links are removed from notes. Please do not write names in your notes, because names are not removed automatically. Your facilitator reviews each summary before you see it, and the full profile is kept with your summary. You can always use the template reading instead.";
 const SCOPES = ["self", "situation", "strategy", "combined"] as const;
 type Scope = (typeof SCOPES)[number];
 
@@ -151,11 +154,11 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "consent") {
-    const text = String(body.consentText ?? "");
-    if (text.length < 20) return json({ error: "consent text missing" }, 400, cors);
+    if (String(body.consentText ?? "").length < 20) return json({ error: "consent text missing" }, 400, cors);
+    // Stores the current wording from this server, not whatever the browser sends.
     const { error } = await service
       .from("meaning_summary_consent")
-      .upsert({ participant_id: userId, consent_text: text, consented_at: new Date().toISOString() });
+      .upsert({ participant_id: userId, consent_text: CONSENT_TEXT, consented_at: new Date().toISOString() });
     if (error) {
       console.error("consent save failed:", error.message);
       return json({ error: "could not record consent" }, 500, cors);
@@ -184,14 +187,14 @@ Deno.serve(async (req) => {
     // Consent first. Nothing is sent to the model without it.
     const { data: consent, error: consentErr } = await service
       .from("meaning_summary_consent")
-      .select("participant_id")
+      .select("participant_id, consent_text")
       .eq("participant_id", userId)
       .maybeSingle();
     if (consentErr) {
       console.error("consent lookup failed:", consentErr.message);
       return json({ error: "could not check consent" }, 500, cors);
     }
-    if (!consent) return json({ error: "consent needed" }, 403, cors);
+    if (!consent || consent.consent_text !== CONSENT_TEXT) return json({ error: "consent needed" }, 403, cors);
 
     // Stable: if an approved summary exists, return it instead of making a new one.
     const { data: approved } = await service
