@@ -126,6 +126,7 @@ function ReadingBlock({ title, reading }: { title: string; reading: MeaningReadi
           {q}
         </blockquote>
       ))}
+      {reading.gap && <p className="text-sm text-muted-foreground">{reading.gap}</p>}
       <p className="text-sm">
         <span className="font-medium">To bring to your session:</span> {reading.question}
       </p>
