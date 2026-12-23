@@ -2,7 +2,7 @@
 // answers. It is a mirror, not a score. Nothing is ranked, graded or compared.
 //
 // Reads the live stage keys (frame, personality, snapshot) and the item fields
-// `${id}_answer` and `${id}_note` written by the guided assessments.
+// `${id}_answer`, `${id}_answer2` (second pick, if any) and `${id}_note` written by the guided assessments.
 // Skipped, "not sure" and unanswered items show as "Not explored yet", never as a gap.
 
 import { LENSES } from "@/lib/clarity/stages";
@@ -13,8 +13,11 @@ import {
   NOT_SURE,
   SKIPPED,
   WRITTEN,
+  answer2Field,
   answerField,
+  joinPickLabels,
   noteField,
+  picksOf,
   type AssessmentItem,
 } from "@/lib/clarity/assessment";
 import { PERSONALITY_ITEMS, PERSONALITY_STAGE_KEY, BALANCED, NONE } from "@/lib/clarity/personalityAssessment";
@@ -69,13 +72,20 @@ function readPick(
   id: string,
 ): Pick {
   const item = items.find((i) => i.id === id);
-  const raw = latestValue(state, stageKey, answerField(id));
+  const answer = latestValue(state, stageKey, answerField(id));
+  const answer2 = latestValue(state, stageKey, answer2Field(id));
   const noteRaw = latestValue(state, stageKey, noteField(id));
   const note = typeof noteRaw === "string" && noteRaw.trim() !== "" ? noteRaw.trim() : null;
 
+  // Up to two picks; both show, joined in order (picksOf drops skip, not sure and written).
   let label: string | null = null;
-  if (typeof raw === "string" && raw !== "" && raw !== SKIPPED && raw !== NOT_SURE && raw !== WRITTEN) {
-    label = item?.options.find((o) => o.key === raw)?.label ?? null;
+  if (item) {
+    const keys = picksOf(item, {
+      answer: typeof answer === "string" ? answer : undefined,
+      answer2: typeof answer2 === "string" ? answer2 : undefined,
+      note: "",
+    });
+    label = keys.length > 0 ? joinPickLabels(item, keys) : null;
   }
   return { label, note };
 }

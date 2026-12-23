@@ -22,8 +22,23 @@ import {
   saveFields,
 } from "@/lib/clarity/store";
 import { useClarityState } from "@/lib/clarity/useClarityState";
+import ClarityAssessment from "@/pages/clarity/ClarityAssessment";
+import ClarityPersonalityAssessment from "@/pages/clarity/ClarityPersonalityAssessment";
+import ClaritySnapshotAssessment from "@/pages/clarity/ClaritySnapshotAssessment";
+import ClaritySituationAssessment from "@/pages/clarity/ClaritySituationAssessment";
+import ClarityStrategyAssessment from "@/pages/clarity/ClarityStrategyAssessment";
 
 const stageKeys = STAGES.map((s) => s.key);
+
+// Steps with a guided assessment show it inline on the step's own page, so no separate
+// entry link is needed. Steps not listed here (welcome) keep the plain form.
+const GUIDED_BY_STAGE: Record<string, JSX.Element> = {
+  frame: <ClarityAssessment />,
+  personality: <ClarityPersonalityAssessment />,
+  snapshot: <ClaritySnapshotAssessment />,
+  situation: <ClaritySituationAssessment />,
+  strategy: <ClarityStrategyAssessment />,
+};
 
 // Build a zod schema from the stage's field definitions.
 function buildSchema(stage: StageDef) {
@@ -69,6 +84,9 @@ export default function ClarityStage() {
     resolver: zodResolver(schema),
     values: defaults as Record<string, FieldValue>,
   });
+
+  const guided = stageParam ? GUIDED_BY_STAGE[stageParam] : undefined;
+  if (guided) return guided;
 
   if (status === "loading") return null;
   if (status === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
@@ -172,38 +190,8 @@ export default function ClarityStage() {
             </div>
           </div>
 
-          {stage.key === "personality" && (
-            <p className="mb-6">
-              <Link
-                to="/clarity-lab/dashboard/personality/assessment"
-                className="font-medium underline underline-offset-4 hover:text-primary"
-              >
-                Try the guided version (about 10 minutes)
-              </Link>
-            </p>
-          )}
 
-          {stage.key === "snapshot" && (
-            <p className="mb-6">
-              <Link
-                to="/clarity-lab/dashboard/snapshot/assessment"
-                className="font-medium underline underline-offset-4 hover:text-primary"
-              >
-                Try the guided version (about 10 minutes)
-              </Link>
-            </p>
-          )}
 
-          {stage.key === "frame" && (
-            <p className="mb-6">
-              <Link
-                to="/clarity-lab/dashboard/frame/assessment"
-                className="font-medium underline underline-offset-4 hover:text-primary"
-              >
-                Try the guided version (about 10 minutes)
-              </Link>
-            </p>
-          )}
           <p className="text-lg mb-2">{stage.encouragement}</p>
           <p className="text-muted-foreground mb-8">{stage.intro}</p>
 

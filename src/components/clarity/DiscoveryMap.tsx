@@ -7,14 +7,16 @@ interface Props {
   map: Map;
 }
 
-const C = 130; // centre of the 260 x 260 drawing
+// The drawing is wider than the ring so the outer names fit inside it at 390px.
+const CX = 170; // centre x of the 340 x 300 drawing
+const CY = 150; // centre y
 const R = 88; // ring radius
 const LABEL_R = 124;
 
 // Angle in degrees, measured clockwise from the top.
 function point(deg: number, r: number): [number, number] {
   const t = (deg * Math.PI) / 180;
-  return [C + r * Math.sin(t), C - r * Math.cos(t)];
+  return [CX + r * Math.sin(t), CY - r * Math.cos(t)];
 }
 
 function temperamentSummary(map: Map): string {
@@ -30,8 +32,8 @@ function temperamentSummary(map: Map): string {
 function Ring({ map }: { map: Map }) {
   return (
     <svg
-      viewBox="0 0 260 260"
-      className="mx-auto w-full max-w-[320px]"
+      viewBox="0 0 340 300"
+      className="mx-auto w-full max-w-[360px]"
       role="img"
       aria-label={`Temperament ring. ${temperamentSummary(map)}`}
     >
@@ -40,12 +42,12 @@ function Ring({ map }: { map: Map }) {
         const a2 = (i + 1) * 90;
         const [x1, y1] = point(a1, R);
         const [x2, y2] = point(a2, R);
-        const d = `M${C} ${C} L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z`;
+        const d = `M${CX} ${CY} L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z`;
         const isDominant = map.dominant?.key === part.key;
         const isSecondary = map.secondary?.key === part.key;
         const opacity = isDominant ? 0.9 : map.balanced ? 0.35 : isSecondary ? 0.35 : 0.1;
         const [lx, ly] = point(a1 + 45, LABEL_R);
-        const anchor = lx < C - 6 ? "end" : lx > C + 6 ? "start" : "middle";
+        const anchor = lx < CX - 6 ? "end" : lx > CX + 6 ? "start" : "middle";
         return (
           <g key={part.key}>
             <path
@@ -69,7 +71,7 @@ function Ring({ map }: { map: Map }) {
           </g>
         );
       })}
-      <text x={C} y={C} textAnchor="middle" dominantBaseline="middle" fontSize="10" style={{ fill: "hsl(var(--foreground))" }}>
+      <text x={CX} y={CY} textAnchor="middle" dominantBaseline="middle" fontSize="10" style={{ fill: "hsl(var(--foreground))" }}>
         Me now
       </text>
     </svg>

@@ -3,7 +3,7 @@
 // The PDF uses the latest saved version of each field, and each answer shows
 // the date it was last saved.
 //
-// Guided assessments (Frame, Personality, Self Snapshot) store their answers as
+// Guided assessments (Frame, Personality, Self Snapshot, Situation, Strategy) store their answers as
 // `${itemId}_answer` and `${itemId}_note` under their own stage keys. Those stages
 // are exported from the item definitions, so each question, the chosen option and
 // the person's own words all appear. Stages without guided answers fall back to
@@ -18,12 +18,18 @@ import {
   NOT_SURE,
   SKIPPED,
   WRITTEN,
+  answer2Field,
   answerField,
+  joinPickLabels,
   noteField,
+  picksOf,
   type AssessmentItem,
+  type ItemAnswer,
 } from "@/lib/clarity/assessment";
 import { PERSONALITY_ITEMS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS, SNAPSHOT_STAGE_KEY } from "@/lib/clarity/snapshotAssessment";
+import { SITUATION_ITEMS, SITUATION_STAGE_KEY } from "@/lib/clarity/situationAssessment";
+import { STRATEGY_ITEMS, STRATEGY_STAGE_KEY } from "@/lib/clarity/strategyAssessment";
 import { NOT_EXPLORED, buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
 
 const MARGIN = 18;
@@ -34,6 +40,8 @@ const GUIDED_STAGES: Record<string, AssessmentItem[]> = {
   [ASSESSMENT_STAGE_KEY]: ASSESSMENT_ITEMS,
   [PERSONALITY_STAGE_KEY]: PERSONALITY_ITEMS,
   [SNAPSHOT_STAGE_KEY]: SNAPSHOT_ITEMS,
+  [SITUATION_STAGE_KEY]: SITUATION_ITEMS,
+  [STRATEGY_STAGE_KEY]: STRATEGY_ITEMS,
 };
 
 function fmtDate(iso: string): string {
@@ -58,14 +66,19 @@ function fieldText(field: FieldDef, value: string | boolean | undefined): string
   return text || "Not answered yet";
 }
 
-// What the person picked for one guided item, in words.
-function choiceText(item: AssessmentItem, answer: string | boolean | undefined): string {
+// What the person picked for one guided item, in words. Two-pick items show both picks.
+function choiceText(item: AssessmentItem, answer: string | boolean | undefined, answer2?: string | boolean): string {
   if (typeof answer !== "string" || answer === "") return "Not answered yet";
   if (answer === SKIPPED) return "Skipped";
   if (answer === NOT_SURE) return "Not sure";
   if (answer === WRITTEN) return "Written in own words";
-  const option = item.options.find((o) => o.key === answer);
-  return option ? option.label : "Not answered yet";
+  const stored: ItemAnswer = {
+    answer,
+    answer2: typeof answer2 === "string" ? answer2 : undefined,
+    note: "",
+  };
+  const keys = picksOf(item, stored);
+  return keys.length > 0 ? joinPickLabels(item, keys) : "Not answered yet";
 }
 
 // Returns the file name the PDF should be saved as, e.g. self-2026-12-20.pdf.
@@ -124,9 +137,10 @@ export function buildLensPdf(state: ClarityState, lensKey: string, now: Date = n
     if (guided && hasGuidedAnswers) {
       for (const item of guided) {
         const answer = latestValue(state, stageKey, answerField(item.id));
+        const answer2 = latestValue(state, stageKey, answer2Field(item.id));
         const note = latestValue(state, stageKey, noteField(item.id));
         write(item.question, { size: 10, bold: true });
-        write(`Choice: ${choiceText(item, answer)}`, { size: 11 });
+        write(`Choice: ${choiceText(item, answer, answer2)}`, { size: 11 });
         if (typeof note === "string" && note.trim() !== "") {
           write(`In own words: ${note.trim()}`, { size: 11 });
         }
