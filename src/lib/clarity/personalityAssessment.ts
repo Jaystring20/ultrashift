@@ -279,3 +279,41 @@ export const PATTERN_ITEMS: AssessmentItem[] = [
 // Everything the personality stage asks, in order. Items are plain data, so wording can be
 // edited here without touching the flow or the map.
 export const PERSONALITY_ITEMS: AssessmentItem[] = [...CORE_ITEMS, ...STYLE_ITEMS, ...PATTERN_ITEMS];
+
+// The personality step is asked in three parts, one after another. Each part has its own
+// headline, a short intro that says what it shows and what inspired it, and its own progress.
+// The part keys are stable: they appear in the URL (?part=style) and in the map.
+export interface PersonalityPart {
+  key: "temperament" | "style" | "pattern";
+  title: string; // the headline, and the name used on the map, the PDF and the admin page
+  intro: string;
+  duration: string;
+  items: AssessmentItem[];
+}
+
+export const PERSONALITY_PARTS: PersonalityPart[] = [
+  {
+    key: "temperament",
+    title: "Temperament",
+    intro:
+      "Which tendencies feel natural to you, and what in your story still shapes how you respond. Inspired by the classic four temperaments, an old model rather than a scientific test.",
+    duration: "About 3 minutes",
+    items: CORE_ITEMS,
+  },
+  {
+    key: "style",
+    title: "Clarity Style",
+    intro:
+      "How you tend to work with people, in six everyday situations. Inspired by the ideas of William Moulton Marston. A Clarity Lab tool, not an official test.",
+    duration: "About 4 minutes",
+    items: STYLE_ITEMS,
+  },
+  {
+    key: "pattern",
+    title: "Clarity Pattern",
+    intro:
+      "How you take in information and make choices, in four pairs. Inspired by Carl Jung's psychological types. A Clarity Lab tool, not an official test.",
+    duration: "About 2 minutes",
+    items: PATTERN_ITEMS,
+  },
+];
