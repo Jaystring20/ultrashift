@@ -42,12 +42,14 @@ export interface ClarityAssessmentProps {
   stageKey?: string;
   items?: AssessmentItem[];
   intro?: string; // overrides the stage's intro text on the opening card
+  inlineGuide?: boolean; // no opening card: start at the first question, guide shown on it
 }
 
 export default function ClarityAssessment({
   stageKey = ASSESSMENT_STAGE_KEY,
   items = ASSESSMENT_ITEMS,
   intro,
+  inlineGuide = false,
 }: ClarityAssessmentProps) {
   const navigate = useNavigate();
   const { status, state, error, reload } = useClarityState();
@@ -121,6 +123,7 @@ export default function ClarityAssessment({
         kicker={`${stage.kicker} · ${stage.slides}`}
         title={stage.title}
         intro={intro ?? stage.intro}
+        inlineGuide={inlineGuide}
         items={items}
         initialAnswers={initialAnswers(state, stageKey, items)}
         onSave={onSave}

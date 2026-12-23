@@ -183,6 +183,17 @@ export default function ClarityStage() {
             </p>
           )}
 
+          {stage.key === "snapshot" && (
+            <p className="mb-6">
+              <Link
+                to="/clarity-lab/dashboard/snapshot/assessment"
+                className="font-medium underline underline-offset-4 hover:text-primary"
+              >
+                Try the guided version (about 10 minutes)
+              </Link>
+            </p>
+          )}
+
           {stage.key === "frame" && (
             <p className="mb-6">
               <Link
