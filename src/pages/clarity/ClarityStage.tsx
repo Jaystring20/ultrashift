@@ -27,6 +27,7 @@ import ClarityPersonalityAssessment from "@/pages/clarity/ClarityPersonalityAsse
 import ClaritySnapshotAssessment from "@/pages/clarity/ClaritySnapshotAssessment";
 import ClaritySituationAssessment from "@/pages/clarity/ClaritySituationAssessment";
 import ClarityStrategyAssessment from "@/pages/clarity/ClarityStrategyAssessment";
+import ClarityMomentum from "@/pages/clarity/ClarityMomentum";
 
 const stageKeys = STAGES.map((s) => s.key);
 
@@ -38,6 +39,7 @@ const GUIDED_BY_STAGE: Record<string, JSX.Element> = {
   snapshot: <ClaritySnapshotAssessment />,
   situation: <ClaritySituationAssessment />,
   strategy: <ClarityStrategyAssessment />,
+  momentum: <ClarityMomentum />,
 };
 
 // Build a zod schema from the stage's field definitions.
