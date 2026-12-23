@@ -13,8 +13,11 @@
 //
 // Environment (set as Edge Function secrets, never in the browser):
 //   SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY  (provided by Supabase)
-//   ANTHROPIC_API_KEY   the Anthropic API key (must be added by the project owner)
-//   MEANING_MODEL       optional, default claude-haiku-5-5
+//   ASSEMBLYAI_API_KEY  the AssemblyAI API key, used for the LLM Gateway (add it in
+//                       Supabase only, never in chat or in the repository)
+//   MEANING_MODEL       optional, default claude-haiku-5-5 (Haiku 5.5 on the gateway)
+//   MEANING_GATEWAY_URL optional, default the US gateway. Use https://llmgw.eu.assemblyai.com/v1/chat/completions
+//                       to keep processing in the EU. EU routing can add a 10% surcharge.
 //   CLARITY_ALLOWED_ORIGINS  as for confirm-enrolment
 
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -65,26 +68,31 @@ async function sha256(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+// AssemblyAI LLM Gateway: OpenAI-style chat completions. The key goes in the
+// `authorization` header with no "Bearer" prefix, as in AssemblyAI's examples.
 async function callModel(userText: string): Promise<string> {
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) throw new Error("ANTHROPIC_API_KEY is not set");
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const key = Deno.env.get("ASSEMBLYAI_API_KEY");
+  if (!key) throw new Error("ASSEMBLYAI_API_KEY is not set");
+  const url =
+    Deno.env.get("MEANING_GATEWAY_URL") ?? "https://llmgw.us.assemblyai.com/v1/chat/completions";
+  const res = await fetch(url, {
     method: "POST",
     headers: {
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
+      authorization: key,
       "content-type": "application/json",
     },
     body: JSON.stringify({
       model: MODEL,
       max_tokens: 300,
-      system: SYSTEM,
-      messages: [{ role: "user", content: userText }],
+      messages: [
+        { role: "system", content: SYSTEM },
+        { role: "user", content: userText },
+      ],
     }),
   });
   if (!res.ok) throw new Error(`model request failed: ${res.status}`);
   const data = await res.json();
-  const text = (data.content ?? []).find((c: { type: string }) => c.type === "text")?.text;
+  const text = data?.choices?.[0]?.message?.content;
   if (typeof text !== "string" || text.trim() === "") throw new Error("empty model reply");
   return text.trim().slice(0, 2000);
 }

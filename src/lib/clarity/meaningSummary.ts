@@ -33,7 +33,9 @@ export const SCOPE_TITLE: Record<SummaryScope, string> = {
 
 // Shown to the participant before any summary is made. Must be accepted once.
 export const CONSENT_TEXT =
-  "Your answers and the notes you wrote will be sent to an AI model (Anthropic) to write a short summary. " +
+  "Your answers and the notes you wrote will be sent to AssemblyAI, which passes them to the Claude model " +
+  "(by Anthropic) to write a short summary. AssemblyAI says it keeps no copy of the text of these requests or replies, only usage records, " +
+  "and does not use them for training. A copy of the summary is kept in Ultrashift's database until it is withdrawn or deleted. " +
   "Your name, account details and contact details are not sent, and email addresses, phone numbers and links are removed from notes. " +
   "Please do not write names in your notes, because names are not removed automatically. " +
   "Your facilitator reviews each summary before you see it. You can always use the template reading instead.";
