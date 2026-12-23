@@ -9,6 +9,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Lock, ArrowRight } from "lucide-react";
 import { STAGES } from "@/lib/clarity/stages";
+import { JourneyLenses } from "@/components/clarity/JourneyLenses";
+import { ClarityBottomNav } from "@/components/clarity/ClarityBottomNav";
 import { isStageUnlocked } from "@/lib/clarity/store";
 import { checkAdmin } from "@/lib/clarity/admin";
 import { loadEarnedBadges, type EarnedBadge } from "@/lib/clarity/badges";
@@ -79,11 +81,15 @@ export default function ClarityDashboard() {
     reload();
   };
 
+  const nextStageKey =
+    state && STAGES.find((st) => isStageUnlocked(state, stageKeys, st.key) && !state.completed[st.key])?.key;
+
   return (
     <Layout>
       <Helmet>
         <title>Clarity Lab Dashboard | Ultrashift</title>
         <meta name="robots" content="noindex" />
+        <link rel="manifest" href="/manifest.webmanifest" />
       </Helmet>
 
       <section className="section-padding">
@@ -144,8 +150,10 @@ export default function ClarityDashboard() {
                 stages complete.
               </p>
 
+              <JourneyLenses completed={state.completed} />
+
               {badges.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-10" aria-label="Your badges">
+                <div id="badges" className="flex flex-wrap gap-2 mb-10" aria-label="Your badges">
                   {badges.map((b) => (
                     <Badge key={b.key} variant="secondary">
                       {b.name}
@@ -199,6 +207,7 @@ export default function ClarityDashboard() {
           )}
         </div>
       </section>
+      <ClarityBottomNav nextStageKey={nextStageKey ?? null} />
     </Layout>
   );
 }

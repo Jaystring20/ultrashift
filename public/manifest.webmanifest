@@ -1,0 +1,12 @@
+{
+  "name": "Ultrashift Clarity Lab",
+  "short_name": "Clarity Lab",
+  "start_url": "/clarity-lab/dashboard",
+  "scope": "/clarity-lab/",
+  "display": "standalone",
+  "background_color": "#faf9f7",
+  "theme_color": "#111827",
+  "icons": [
+    { "src": "/logo.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}
