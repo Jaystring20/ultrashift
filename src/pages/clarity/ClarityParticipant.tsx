@@ -17,6 +17,8 @@ import type { ClarityState } from "@/lib/clarity/store";
 import { FacilitatorNotesCard } from "@/components/clarity/FacilitatorNotesCard";
 import { getMeaningReading } from "@/lib/clarity/meaningReading";
 import MeaningSummaryReview from "@/components/clarity/MeaningSummaryReview";
+import { MomentumInsightAdminNote } from "@/components/clarity/MomentumInsightCheck";
+import { readInsightFit, readInsightMissing } from "@/lib/clarity/momentumInsight";
 
 type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
 
@@ -176,6 +178,8 @@ export default function ClarityParticipant() {
       {hasAccount && participant.user_id && (
         <MeaningSummaryReview participantId={participant.user_id} />
       )}
+
+      <MomentumInsightAdminNote fit={readInsightFit(state)} missing={readInsightMissing(state)} />
 
       {!hasAccount && (
         <Card>
