@@ -21,6 +21,7 @@ import {
   saveFields,
 } from "@/lib/clarity/store";
 import { useClarityState } from "@/lib/clarity/useClarityState";
+import MomentumInsightCheck from "@/components/clarity/MomentumInsightCheck";
 
 const stageKeys = STAGES.map((s) => s.key);
 
@@ -112,6 +113,8 @@ export default function ClarityMomentum() {
               you can measure, with a review date.
             </p>
           </header>
+
+          <MomentumInsightCheck state={state} onSaved={reload} />
 
           {MOMENTUM_EXERCISES.map((ex) => (
             <div key={ex.id} className="space-y-4">
