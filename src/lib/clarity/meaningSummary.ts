@@ -24,6 +24,13 @@ import { STRATEGY_ITEMS, STRATEGY_STAGE_KEY } from "@/lib/clarity/strategyAssess
 
 export type SummaryScope = "self" | "situation" | "strategy" | "combined";
 
+export const SCOPE_TITLE: Record<SummaryScope, string> = {
+  self: "Self",
+  situation: "Situation",
+  strategy: "Strategy",
+  combined: "Putting it together",
+};
+
 // Shown to the participant before any summary is made. Must be accepted once.
 export const CONSENT_TEXT =
   "Your answers and the notes you wrote will be sent to an AI model (Anthropic) to write a short summary. " +
@@ -101,4 +108,66 @@ export async function requestSummary(
   });
   if (error) throw error;
   return data as { status: "approved" | "draft" | "unavailable" | "rejected"; body: string | null };
+}
+
+export interface ApprovedSummary {
+  scope: SummaryScope;
+  body: string;
+}
+
+// The participant's approved summaries (RLS returns only approved rows for them).
+export async function fetchApprovedSummaries(): Promise<ApprovedSummary[]> {
+  const { data, error } = await supabase
+    .from("meaning_summaries")
+    .select("scope, body, version")
+    .eq("status", "approved")
+    .order("version", { ascending: false });
+  if (error) throw error;
+  const seen = new Set<string>();
+  const out: ApprovedSummary[] = [];
+  for (const row of data ?? []) {
+    if (seen.has(row.scope)) continue; // newest version per scope
+    seen.add(row.scope);
+    out.push({ scope: row.scope as SummaryScope, body: row.body as string });
+  }
+  return out;
+}
+
+// Whether the participant has recorded consent.
+export async function hasConsent(): Promise<boolean> {
+  const { data, error } = await supabase.from("meaning_summary_consent").select("participant_id").maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function withdrawConsent(): Promise<void> {
+  const { error } = await supabase.functions.invoke("meaning-summary", { body: { action: "withdraw" } });
+  if (error) throw error;
+}
+
+export interface SummaryDraft {
+  id: string;
+  scope: SummaryScope;
+  version: number;
+  body: string;
+  status: "draft" | "approved" | "rejected";
+}
+
+// Admins only (RLS): every draft for one participant.
+export async function listDraftsFor(participantId: string): Promise<SummaryDraft[]> {
+  const { data, error } = await supabase
+    .from("meaning_summaries")
+    .select("id, scope, version, body, status")
+    .eq("participant_id", participantId)
+    .order("scope")
+    .order("version", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as SummaryDraft[];
+}
+
+export async function reviewSummary(id: string, decision: "approve" | "edit" | "reject", body?: string): Promise<void> {
+  const { error } = await supabase.functions.invoke("meaning-summary", {
+    body: { action: "review", id, decision, body },
+  });
+  if (error) throw error;
 }

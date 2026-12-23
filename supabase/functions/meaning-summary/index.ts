@@ -3,6 +3,7 @@
 //
 // Actions (POST JSON):
 //   { action: "consent", consentText }                participant records consent
+//   { action: "withdraw" }                             participant withdraws consent and hides approved text
 //   { action: "generate", scope, input }              participant, after consent
 //   { action: "review", id, decision, body? }         admin: approve | edit | reject
 //
@@ -121,6 +122,20 @@ Deno.serve(async (req) => {
       .from("meaning_summary_consent")
       .upsert({ participant_id: userId, consent_text: text, consented_at: new Date().toISOString() });
     if (error) return json({ error: "could not record consent" }, 500, cors);
+    return json({ ok: true }, 200, cors);
+  }
+
+  if (body.action === "withdraw") {
+    // Removes consent and hides any approved summaries from the participant. Nothing
+    // is sent to the model after this, and the template reading stays.
+    const { error: delErr } = await service.from("meaning_summary_consent").delete().eq("participant_id", userId);
+    if (delErr) return json({ error: "could not withdraw consent" }, 500, cors);
+    const { error: hideErr } = await service
+      .from("meaning_summaries")
+      .update({ status: "rejected", reviewed_at: new Date().toISOString() })
+      .eq("participant_id", userId)
+      .eq("status", "approved");
+    if (hideErr) return json({ error: "could not hide summaries" }, 500, cors);
     return json({ ok: true }, 200, cors);
   }
 

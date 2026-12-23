@@ -4,6 +4,7 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
+import MeaningSummaryPanel from "@/components/clarity/MeaningSummaryPanel";
 import { ClarityBottomNav } from "@/components/clarity/ClarityBottomNav";
 import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
 import { useClarityState } from "@/lib/clarity/useClarityState";
@@ -55,6 +56,10 @@ export default function ClarityDiscoveryMap() {
             A picture built from your own answers. Use it to notice what is there, then bring it to your
             one-on-one. Change any answer in the assessments and the map updates.
           </p>
+
+          <div className="mb-8">
+            <MeaningSummaryPanel state={state} />
+          </div>
 
           <DiscoveryMap map={map} />
 
