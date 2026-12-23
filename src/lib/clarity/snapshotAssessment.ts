@@ -30,13 +30,14 @@ export const SNAPSHOT_ITEMS: AssessmentItem[] = [
   {
     id: "s2",
     question: "Which value sits closest to the top of your list?",
-    help: "Choose the one you would protect first. You can rank the rest later.",
+    help: "Choose up to two you would protect first. You can rank the rest later.",
     options: [
       { key: "family_care", label: "Family and care", description: "The people I love come first." },
       { key: "growth", label: "Growth and learning", description: "I want to keep getting better." },
       { key: "integrity", label: "Integrity and fairness", description: "What is right matters most to me." },
       { key: "security", label: "Security and stability", description: "I want a firm footing for myself and others." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "The value I would refuse to give up is",
       chips: ["honesty", "time with family", "learning", "fairness", "peace"],
@@ -67,6 +68,7 @@ export const SNAPSHOT_ITEMS: AssessmentItem[] = [
       { key: "practical", label: "Practical help", description: "I am the one who gets things done." },
       { key: "making_work", label: "Making things work", description: "I can find a way when things stall." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "Something people often ask me for is",
       chips: ["advice", "a plan", "a second opinion", "a hand", "a steady presence"],

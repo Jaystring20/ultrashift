@@ -81,6 +81,7 @@ export const SITUATION_ITEMS: AssessmentItem[] = [
       { key: "integrity", label: "Integrity and fairness", description: "What is right matters most to me." },
       { key: "security", label: "Security and stability", description: "I need a firm footing." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "I must not give up",
       chips: ["my health", "my name", "my family time", "my independence", "my peace"],
