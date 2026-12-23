@@ -129,7 +129,10 @@ Deno.serve(async (req) => {
     const { error } = await service
       .from("meaning_summary_consent")
       .upsert({ participant_id: userId, consent_text: text, consented_at: new Date().toISOString() });
-    if (error) return json({ error: "could not record consent" }, 500, cors);
+    if (error) {
+      console.error("consent save failed:", error.message);
+      return json({ error: "could not record consent" }, 500, cors);
+    }
     return json({ ok: true }, 200, cors);
   }
 
@@ -152,11 +155,15 @@ Deno.serve(async (req) => {
     if (!SCOPES.includes(scope)) return json({ error: "unknown scope" }, 400, cors);
 
     // Consent first. Nothing is sent to the model without it.
-    const { data: consent } = await service
+    const { data: consent, error: consentErr } = await service
       .from("meaning_summary_consent")
       .select("participant_id")
       .eq("participant_id", userId)
       .maybeSingle();
+    if (consentErr) {
+      console.error("consent lookup failed:", consentErr.message);
+      return json({ error: "could not check consent" }, 500, cors);
+    }
     if (!consent) return json({ error: "consent needed" }, 403, cors);
 
     // Stable: if an approved summary exists, return it instead of making a new one.
@@ -192,8 +199,9 @@ Deno.serve(async (req) => {
     let text: string;
     try {
       text = await callModel(cleaned);
-    } catch {
-      // The participant sees the template reading. No partial text is stored.
+    } catch (e) {
+      // Logs the reason only (never the answers or the reply). The participant sees the template reading.
+      console.error("model unavailable:", e instanceof Error ? e.message : "unknown error");
       return json({ status: "unavailable" }, 200, cors);
     }
 
@@ -216,7 +224,10 @@ Deno.serve(async (req) => {
       model: MODEL,
       input_hash: inputHash,
     });
-    if (error) return json({ error: "could not save the draft" }, 500, cors);
+    if (error) {
+      console.error("draft save failed:", error.message);
+      return json({ error: "could not save the draft" }, 500, cors);
+    }
     return json({ status: "draft", body: null }, 200, cors);
   }
 
