@@ -336,7 +336,7 @@ export default function ClarityDashboard() {
               </div>
               {!isMomentumUnlocked(state) && (
                 <p className="text-sm text-muted-foreground">
-                  Momentum opens when Strategy is complete and the Self and Situation stages are saved.
+                  Momentum opens when Strategy is complete and your personal reading is ready.
                 </p>
               )}
             </section>

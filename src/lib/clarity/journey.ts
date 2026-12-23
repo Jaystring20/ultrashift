@@ -5,6 +5,7 @@
 
 import type { ClarityState } from "@/lib/clarity/store";
 import { STAGES } from "@/lib/clarity/stages";
+import { isMeaningReadingAvailable } from "@/lib/clarity/meaningReading";
 
 export interface JourneyGroup {
   key: string;
@@ -40,11 +41,10 @@ export const JOURNEY_GROUPS: JourneyGroup[] = [
   },
 ];
 
-// Stages that must be complete before Momentum opens, besides Strategy itself.
-const MOMENTUM_PREREQUISITES = ["frame", "personality", "snapshot", "situation", "strategy"];
-
+// Momentum opens when Strategy is complete and the combined meaning reading is available.
+// The reading is built from saved answers, so no facilitator approval is needed.
 export function isMomentumUnlocked(state: ClarityState): boolean {
-  return MOMENTUM_PREREQUISITES.every((key) => Boolean(state.completed[key]));
+  return Boolean(state.completed.strategy) && isMeaningReadingAvailable(state);
 }
 
 export function stageTitle(key: string): string {

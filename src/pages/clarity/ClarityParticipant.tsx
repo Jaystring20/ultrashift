@@ -14,6 +14,7 @@ import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
 import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
 import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
 import type { ClarityState } from "@/lib/clarity/store";
+import { getMeaningReading } from "@/lib/clarity/meaningReading";
 
 type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
 
@@ -192,6 +193,27 @@ export default function ClarityParticipant() {
                 <AnswerRow key={`${row.label}-${i}`} row={row} />
               ))}
             </dl>
+          </CardContent>
+        </Card>
+      )}
+
+      {hasAccount && getMeaningReading(state) && (
+        <Card>
+          <CardContent className="p-6 space-y-3">
+            <h2 className="text-xl">Personal reading</h2>
+            <p className="text-sm text-muted-foreground">Built from the participant's saved answers.</p>
+            <p className="font-medium">{getMeaningReading(state)!.combined.headline}</p>
+            {getMeaningReading(state)!.combined.quotes.length > 0 && (
+              <ul className="list-disc pl-5 text-sm space-y-1">
+                {getMeaningReading(state)!.combined.quotes.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            )}
+            <p className="text-sm">
+              <span className="font-semibold">Question to bring: </span>
+              {getMeaningReading(state)!.combined.question}
+            </p>
           </CardContent>
         </Card>
       )}
