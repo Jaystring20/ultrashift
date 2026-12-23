@@ -26,6 +26,18 @@ import { useClarityState } from "@/lib/clarity/useClarityState";
 
 const stageKeys = STAGES.map((s) => s.key);
 
+// A request that never answers must not hold the write queue or the Continue button forever.
+// After this long the save counts as failed, the person sees a message, and can try again.
+const WRITE_TIMEOUT_MS = 15000;
+
+function withTimeout<T>(task: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("This is taking longer than usual.")), ms);
+  });
+  return Promise.race([task, late]).finally(() => clearTimeout(timer));
+}
+
 function initialAnswers(state: ClarityState, stageKey: string, items: AssessmentItem[]): Answers {
   const out: Answers = {};
   for (const item of items) {
@@ -64,7 +76,7 @@ export default function ClarityAssessment({
   const queue = useRef<Promise<void>>(Promise.resolve());
 
   const enqueue = (task: () => Promise<void>) => {
-    const run = queue.current.then(task);
+    const run = queue.current.then(() => withTimeout(task(), WRITE_TIMEOUT_MS));
     queue.current = run.catch(() => undefined);
     return run;
   };
