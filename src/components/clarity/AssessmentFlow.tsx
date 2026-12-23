@@ -118,7 +118,6 @@ export default function AssessmentFlow({
   };
 
   const persist = async (id: string, patch: AnswerPatch) => {
-    setSaveState("saving");
     inFlight.current += 1;
     try {
       await onSave(id, patch);
@@ -135,17 +134,19 @@ export default function AssessmentFlow({
     if (retryTimer.current) clearTimeout(retryTimer.current);
     retryTimer.current = setTimeout(() => {
       retryTimer.current = null;
-      void flush();
+      void flush(true);
     }, RETRY_MS);
   };
 
-  const doFlush = async (): Promise<boolean> => {
+  const doFlush = async (isRetry: boolean): Promise<boolean> => {
     if (noteTimer.current) {
       clearTimeout(noteTimer.current);
       noteTimer.current = null;
     }
     const entries = Object.entries(dirty.current);
     if (entries.length === 0) return true;
+    // A background retry keeps the "Not saved yet" line until it succeeds, instead of flashing "Saving".
+    if (!isRetry) setSaveState("saving");
     dirty.current = {};
     let allSaved = true;
     for (const [id, patch] of entries) {
@@ -166,8 +167,8 @@ export default function AssessmentFlow({
   };
 
   // Saves everything not yet saved. Resolves true only when all of it has been saved.
-  const flush = (): Promise<boolean> => {
-    const run = flushChain.current.then(doFlush);
+  const flush = (isRetry = false): Promise<boolean> => {
+    const run = flushChain.current.then(() => doFlush(isRetry));
     flushChain.current = run.catch(() => false);
     return run;
   };
