@@ -183,10 +183,10 @@ function styleRanking(state: ClarityState) {
 }
 
 function styleLine(ranking: ReturnType<typeof styleRanking>): string {
-  if (ranking.length === 0) return "How I work with people: not explored yet.";
+  if (ranking.length === 0) return "Clarity Style: not explored yet.";
   const first = STYLE_NAMES[ranking[0].key].name;
   const second = ranking[1] && ranking[1].count >= 2 ? ` and ${STYLE_NAMES[ranking[1].key].name}` : "";
-  return `How I work with people: leans ${first}${second}.`;
+  return `Clarity Style: leans ${first}${second}.`;
 }
 
 function patternLine(state: ClarityState): string {
@@ -196,8 +196,8 @@ function patternLine(state: ClarityState): string {
     if (!key || !(key in PATTERN_LEANINGS)) continue;
     parts.push(`${PATTERN_NAMES[item.id]}: ${PATTERN_LEANINGS[key]}`);
   }
-  if (parts.length === 0) return "How I take in information and decide: not explored yet.";
-  return `How I take in information and decide: ${parts.join("; ")}.`;
+  if (parts.length === 0) return "Clarity Pattern: not explored yet.";
+  return `Clarity Pattern: ${parts.join("; ")}.`;
 }
 
 export function buildDiscoveryMap(state: ClarityState): DiscoveryMap {
@@ -216,7 +216,7 @@ export function buildDiscoveryMap(state: ClarityState): DiscoveryMap {
 
   const styleSection: DiscoverySection = {
     id: "style",
-    title: "How I work with people",
+    title: "Clarity Style: how I work with people",
     cards: STYLE_ITEMS.map((item) => {
       const pick = personality(item.id);
       const tag = pick.key && pick.key in STYLE_NAMES ? STYLE_NAMES[pick.key].name : undefined;
@@ -227,7 +227,7 @@ export function buildDiscoveryMap(state: ClarityState): DiscoveryMap {
 
   const patternSection: DiscoverySection = {
     id: "pattern",
-    title: "How I take in information and decide",
+    title: "Clarity Pattern: how I take in information and decide",
     cards: PATTERN_ITEMS.map((item) =>
       card(item.id, item.question, personality(item.id), PATTERN_NAMES[item.id]),
     ),

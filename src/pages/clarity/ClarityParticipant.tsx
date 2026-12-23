@@ -10,6 +10,7 @@ import { checkAdmin } from "@/lib/clarity/admin";
 import { loadParticipant, loadParticipantState, type ParticipantRecord } from "@/lib/clarity/participant";
 import { JOURNEY_GROUPS, groupProgress, stageTitle } from "@/lib/clarity/journey";
 import { STAGES } from "@/lib/clarity/stages";
+import { PERSONALITY_PARTS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
 import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
 import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
@@ -46,6 +47,18 @@ function AnswerRow({ row }: { row: FacilitatorRow }) {
   );
 }
 
+// The personality step is grouped under its three part names, the same names the map uses.
+// Rows that belong to no part (older answers) come last, without a heading.
+function groupRows(stageKey: string, rows: FacilitatorRow[]): { title: string | null; rows: FacilitatorRow[] }[] {
+  if (stageKey !== PERSONALITY_STAGE_KEY) return [{ title: null, rows }];
+  const groups = PERSONALITY_PARTS.map((part) => {
+    const questions = new Set(part.items.map((item) => item.question));
+    return { title: part.title, rows: rows.filter((row) => questions.has(row.label)) };
+  });
+  const placed = new Set(groups.flatMap((g) => g.rows));
+  return [...groups, { title: null, rows: rows.filter((row) => !placed.has(row)) }];
+}
+
 // Each stage is a collapsible block on screen. Printing always shows every answer.
 function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; stageKey: string; defaultOpen: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -80,8 +93,13 @@ function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; sta
           <p className="p-4 text-sm text-muted-foreground">No questions for this stage.</p>
         ) : (
           <>
-            {asked.map((row, i) => (
-              <AnswerRow key={`${row.label}-${i}`} row={row} />
+            {groupRows(stageKey, asked).map((group) => (
+              <div key={group.title ?? "other"} className="divide-y">
+                {group.title && <p className="px-4 pt-4 text-sm font-semibold">{group.title}</p>}
+                {group.rows.map((row, i) => (
+                  <AnswerRow key={`${row.label}-${i}`} row={row} />
+                ))}
+              </div>
             ))}
             {earlier.length > 0 && (
               <div className="p-4 space-y-1">

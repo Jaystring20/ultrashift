@@ -33,6 +33,12 @@ export interface AssessmentFlowProps {
   onLeaveForNow: () => void;
   // true: no opening card. Starts at the first open question and shows the intro on it.
   inlineGuide?: boolean;
+  // Shown before the count, e.g. "Clarity Style" gives "Clarity Style · 2 of 6".
+  progressLabel?: string;
+  // Button text on the closing card. Defaults to "Continue".
+  finishLabel?: string;
+  // What the opening card says about length. Defaults to "About 10 minutes".
+  durationLabel?: string;
 }
 
 const NOTE_DEBOUNCE_MS = 800;
@@ -48,6 +54,9 @@ export default function AssessmentFlow({
   onFinish,
   onLeaveForNow,
   inlineGuide = false,
+  progressLabel,
+  finishLabel = "Continue",
+  durationLabel = "About 10 minutes",
 }: AssessmentFlowProps) {
   const n = items.length;
   const hasProgress = items.some((it) => isAnswered(initialAnswers[it.id]?.answer));
@@ -234,7 +243,7 @@ export default function AssessmentFlow({
         <h1 className="text-3xl sm:text-4xl mb-4">{title}</h1>
         <p className="text-lg text-muted-foreground leading-relaxed mb-6">{intro}</p>
         <ul className="text-sm text-muted-foreground space-y-1 mb-8">
-          <li>About 10 minutes</li>
+          <li>{durationLabel}</li>
           <li>Nothing here is graded, and there are no wrong answers</li>
           <li>Your answers save as you go, so you can come back later</li>
         </ul>
@@ -304,7 +313,7 @@ export default function AssessmentFlow({
             disabled={finishing}
             className="rounded-full min-h-[44px] px-6 hover:scale-100 active:scale-100"
           >
-            Continue
+            {finishLabel}
           </Button>
           <Button
             type="button"
@@ -350,7 +359,7 @@ export default function AssessmentFlow({
           </button>
         )}
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          {step + 1} of {n}
+          {progressLabel ? `${progressLabel} · ` : ""}{step + 1} of {n}
         </p>
       </div>
 

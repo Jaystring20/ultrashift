@@ -27,7 +27,7 @@ import {
   type AssessmentItem,
   type ItemAnswer,
 } from "@/lib/clarity/assessment";
-import { PERSONALITY_ITEMS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
+import { PERSONALITY_ITEMS, PERSONALITY_PARTS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS, SNAPSHOT_STAGE_KEY } from "@/lib/clarity/snapshotAssessment";
 import { SITUATION_ITEMS, SITUATION_STAGE_KEY } from "@/lib/clarity/situationAssessment";
 import { STRATEGY_ITEMS, STRATEGY_STAGE_KEY } from "@/lib/clarity/strategyAssessment";
@@ -149,7 +149,14 @@ export function buildLensPdf(
       guided.some((item) => latestValue(state, stageKey, answerField(item.id)) !== undefined);
 
     if (guided && hasGuidedAnswers) {
-      for (const item of guided) {
+      // The personality step is written in its three parts, under the same names as the map.
+      const groups: { title: string | null; items: AssessmentItem[] }[] =
+        stageKey === PERSONALITY_STAGE_KEY
+          ? PERSONALITY_PARTS.map((part) => ({ title: part.title, items: part.items }))
+          : [{ title: null, items: guided }];
+      for (const group of groups) {
+      if (group.title) write(group.title, { size: 12, bold: true, gap: 1 });
+      for (const item of group.items) {
         const answer = latestValue(state, stageKey, answerField(item.id));
         const answer2 = latestValue(state, stageKey, answer2Field(item.id));
         const note = latestValue(state, stageKey, noteField(item.id));
@@ -159,6 +166,7 @@ export function buildLensPdf(
           write(`In own words: ${note.trim()}`, { size: 11 });
         }
         y += 3;
+      }
       }
     } else {
       for (const field of stage.fields) {

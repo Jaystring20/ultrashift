@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
 import AssessmentFlow from "@/components/clarity/AssessmentFlow";
@@ -59,6 +59,15 @@ export interface ClarityAssessmentProps {
   items?: AssessmentItem[];
   intro?: string; // overrides the stage's intro text on the opening card
   inlineGuide?: boolean; // no opening card: start at the first question, guide shown on it
+  // A part of a multi-part step (personality). These override the stage's own wording.
+  title?: string;
+  kicker?: string;
+  progressLabel?: string;
+  finishLabel?: string;
+  durationLabel?: string;
+  // When set, finishing this part opens the next one on the same step and the stage is not
+  // completed yet. When absent, finishing completes the stage, as before.
+  nextPart?: { key: string; title: string } | null;
 }
 
 export default function ClarityAssessment({
@@ -66,8 +75,15 @@ export default function ClarityAssessment({
   items = ASSESSMENT_ITEMS,
   intro,
   inlineGuide = false,
+  title,
+  kicker,
+  progressLabel,
+  finishLabel,
+  durationLabel,
+  nextPart = null,
 }: ClarityAssessmentProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { status, state, error, reload } = useClarityState();
   const stage = findStage(stageKey);
 
@@ -105,6 +121,11 @@ export default function ClarityAssessment({
     enqueue(async () => {
       const fresh = await loadClarityState();
       if (!fresh || !fresh.cohortId) throw new Error("Not enrolled in a cohort");
+      if (nextPart) {
+        // More parts to come on this step: open the next one. The stage is not complete yet.
+        navigate(`${location.pathname}?part=${nextPart.key}`);
+        return;
+      }
       await markStageComplete(fresh, stageKey);
       const idx = stageKeys.indexOf(stageKey);
       const nextKey = stageKeys[idx + 1];
@@ -141,10 +162,13 @@ export default function ClarityAssessment({
         <meta name="robots" content="noindex" />
       </Helmet>
       <AssessmentFlow
-        kicker={`${stage.kicker} · ${stage.slides}`}
-        title={stage.title}
+        kicker={kicker ?? `${stage.kicker} · ${stage.slides}`}
+        title={title ?? stage.title}
         intro={intro ?? stage.intro}
         inlineGuide={inlineGuide}
+        progressLabel={progressLabel}
+        finishLabel={finishLabel}
+        durationLabel={durationLabel}
         items={items}
         initialAnswers={initialAnswers(state, stageKey, items)}
         onSave={onSave}

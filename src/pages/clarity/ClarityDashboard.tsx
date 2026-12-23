@@ -25,6 +25,8 @@ import {
 } from "@/lib/clarity/journey";
 import { supabase } from "@/lib/supabase";
 import { selfLensComplete } from "@/lib/clarity/discoveryMap";
+import { PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
+import { pendingParts } from "@/lib/clarity/personalityParts";
 
 const naira = (n: number | null | undefined) =>
   n == null ? "—" : `₦${Number(n).toLocaleString("en-NG")}`;
@@ -139,6 +141,9 @@ function GroupCard({
             if (!stage) return null;
             const isDone = Boolean(state.completed[key]);
             const open = stageOpen(state, key);
+            // Someone who finished Personality before its newer parts existed keeps the stage
+            // complete, and sees the new parts waiting here.
+            const waiting = key === PERSONALITY_STAGE_KEY && isDone ? pendingParts(state) : [];
             const row = (
               <div className="flex items-center justify-between gap-4 p-4">
                 <div>
@@ -147,7 +152,9 @@ function GroupCard({
                   </p>
                   <p className="font-medium">{stage.title}</p>
                 </div>
-                {isDone ? (
+                {isDone && waiting.length > 0 ? (
+                  <Badge>New parts</Badge>
+                ) : isDone ? (
                   <Badge variant="secondary">
                     <CheckCircle2 className="h-4 w-4 mr-1" /> Complete
                   </Badge>
@@ -170,6 +177,21 @@ function GroupCard({
                   </Link>
                 ) : (
                   row
+                )}
+                {waiting.length > 0 && (
+                  <div className="space-y-2 px-4 pb-4 text-sm">
+                    <p>
+                      New questions are waiting:{" "}
+                      {waiting.map((w) => `${w.part.title} (${w.done} of ${w.total})`).join(" and ")}. Everything
+                      you answered before is kept.
+                    </p>
+                    <Link
+                      to={`/clarity-lab/dashboard/personality/assessment?part=${waiting[0].part.key}`}
+                      className="inline-flex min-h-[44px] items-center font-medium underline underline-offset-4"
+                    >
+                      Start {waiting[0].part.title}
+                    </Link>
+                  </div>
                 )}
               </li>
             );
