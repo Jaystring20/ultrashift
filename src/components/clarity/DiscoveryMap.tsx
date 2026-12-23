@@ -26,9 +26,14 @@ function temperamentSummary(map: Map): string {
   return `Most natural: ${map.dominant.label}.${second}`;
 }
 
-// Four segments in a ring. Dominant is filled, a secondary is outlined with a dashed line,
-// and balanced fills all four lightly. The names sit outside the ring, so colour is never
-// the only signal.
+function lightTouchLine(map: Map): string | null {
+  if (map.balanced || map.light.length === 0) return null;
+  return `A light touch of: ${map.light.map((p) => p.label).join(", ")}. Not measured, just noticed.`;
+}
+
+// Four segments in a ring. Dominant is solid, a secondary is a half-tone with a solid edge,
+// and the rest are a faint light touch. Balanced fills all four lightly. The names sit outside
+// the ring, so colour is never the only signal.
 function Ring({ map }: { map: Map }) {
   return (
     <svg
@@ -45,7 +50,13 @@ function Ring({ map }: { map: Map }) {
         const d = `M${CX} ${CY} L${x1} ${y1} A${R} ${R} 0 0 1 ${x2} ${y2} Z`;
         const isDominant = map.dominant?.key === part.key;
         const isSecondary = map.secondary?.key === part.key;
-        const opacity = isDominant ? 0.9 : map.balanced ? 0.35 : isSecondary ? 0.35 : 0.1;
+        const opacity = isDominant
+          ? 0.9
+          : map.balanced
+            ? 0.35
+            : isSecondary
+              ? 0.5
+              : 0.08;
         const [lx, ly] = point(a1 + 45, LABEL_R);
         const anchor = lx < CX - 6 ? "end" : lx > CX + 6 ? "start" : "middle";
         return (
@@ -53,9 +64,8 @@ function Ring({ map }: { map: Map }) {
             <path
               d={d}
               style={{ fill: "hsl(var(--primary))", opacity }}
-              stroke={isSecondary ? "hsl(var(--foreground))" : "hsl(var(--background))"}
-              strokeWidth={isSecondary ? 2.5 : 1.5}
-              strokeDasharray={isSecondary ? "5 4" : undefined}
+              stroke={isSecondary || isDominant ? "hsl(var(--foreground))" : "hsl(var(--background))"}
+              strokeWidth={isSecondary ? 2 : 1.5}
             />
             <text
               x={lx}
@@ -86,7 +96,9 @@ function ListTemperament({ map }: { map: Map }) {
           ? "Most natural"
           : map.secondary?.key === part.key
             ? "Also shows up"
-            : null;
+            : map.light.some((p) => p.key === part.key)
+              ? "Light touch"
+              : null;
         return (
           <li key={part.key} className="rounded-md border p-3">
             <div className="flex items-center justify-between gap-2">
@@ -104,9 +116,21 @@ function ListTemperament({ map }: { map: Map }) {
 
 export function DiscoveryMap({ map }: Props) {
   const [view, setView] = useState<"ring" | "list">("ring");
+  const light = lightTouchLine(map);
 
   return (
     <div className="space-y-10">
+      <section aria-labelledby="glance-heading" className="rounded-lg border bg-card p-4">
+        <h2 id="glance-heading" className="text-base font-semibold mb-2">
+          At a glance
+        </h2>
+        <ul className="space-y-1 text-sm">
+          {map.headlines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="temperament-heading">
         <div className="flex items-center justify-between gap-3 mb-4">
           <h2 id="temperament-heading" className="text-lg font-semibold">
@@ -133,7 +157,13 @@ export function DiscoveryMap({ map }: Props) {
             </Button>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground mb-4">{temperamentSummary(map)}</p>
+        <p className="text-sm text-muted-foreground mb-2">{temperamentSummary(map)}</p>
+        {map.recheck && (
+          <p className="text-sm text-muted-foreground mb-2">
+            Your first answer was Balanced and you also picked a tendency. Re-answer the temperament question if you want the map to show one choice.
+          </p>
+        )}
+        {light && <p className="text-sm text-muted-foreground mb-4">{light}</p>}
         {view === "ring" ? <Ring map={map} /> : <ListTemperament map={map} />}
         <p className="text-xs text-muted-foreground mt-4">
           A mirror, not a cage. Any tendency can change with time and experience.
@@ -145,11 +175,25 @@ export function DiscoveryMap({ map }: Props) {
           <h2 id={`section-${section.id}`} className="text-lg font-semibold mb-3">
             {section.title}
           </h2>
+          {section.reading && (
+            <Card className="mb-3">
+              <CardContent className="p-4">
+                <p className="font-medium">{section.reading.headline}</p>
+                {section.reading.quotes.map((q) => (
+                  <p key={q} className="text-sm mt-1">“{q}”</p>
+                ))}
+                <p className="text-sm text-muted-foreground mt-2">{section.reading.question}</p>
+              </CardContent>
+            </Card>
+          )}
           <div className="space-y-3">
             {section.cards.map((c) => (
               <Card key={c.id}>
                 <CardContent className="p-4">
-                  <p className="text-sm text-muted-foreground mb-1">{c.title}</p>
+                  <p className="text-sm text-muted-foreground mb-1">
+                    {c.tag && <span className="font-medium text-foreground">{c.tag} · </span>}
+                    {c.title}
+                  </p>
                   {c.explored ? (
                     <>
                       {c.choice && <p className="font-medium">{c.choice}</p>}
@@ -164,6 +208,12 @@ export function DiscoveryMap({ map }: Props) {
           </div>
         </section>
       ))}
+
+      <p className="text-xs text-muted-foreground">
+        Clarity Style and Clarity Pattern are inspired by the ideas of William Moulton Marston (behaviour styles)
+        and Carl Jung (psychological types). The questions and names are Clarity Lab’s own. This is not an official
+        test, and it is not affiliated with The Myers-Briggs Company or Wiley.
+      </p>
     </div>
   );
 }

@@ -29,6 +29,9 @@ export interface AssessmentItem {
   help?: string;
   options: AssessmentOption[]; // 3 or 4
   maxPicks?: 1 | 2; // default 1. 2 lets the person pick up to two options
+  // Option keys that stand alone (e.g. Balanced). Picking one clears the others, and picking
+  // any other option clears it.
+  exclusive?: string[];
   prompt: {
     starter: string; // shown as a sentence to finish, e.g. "The last time this happened, I ..."
     chips: string[]; // tappable words that add to the answer
@@ -190,6 +193,18 @@ export function picksOf(item: AssessmentItem, answer: ItemAnswer | undefined): s
   );
   const known = keys.filter((k) => item.options.some((o) => o.key === k));
   return known.slice(0, item.maxPicks ?? 1);
+}
+
+// The picks after the person taps `key` on a two-pick item. Tapping a pick takes it back.
+// A standalone option replaces every other pick. A normal option replaces a standalone one.
+// A third normal pick is refused: the same list comes back unchanged.
+export function togglePickKeys(item: AssessmentItem, picks: string[], key: string): string[] {
+  const standalone = item.exclusive ?? [];
+  if (picks.includes(key)) return picks.filter((k) => k !== key);
+  if (standalone.includes(key)) return [key];
+  const kept = picks.filter((k) => !standalone.includes(k));
+  if (kept.length >= (item.maxPicks ?? 1)) return picks;
+  return [...kept, key];
 }
 
 // The words for a list of picks, e.g. "Growth and learning and Family and care".

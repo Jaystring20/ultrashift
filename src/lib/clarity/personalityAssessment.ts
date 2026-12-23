@@ -3,9 +3,15 @@
 // Storage: same as the Frame assessment, under the "personality" stage key.
 //   `${id}_answer`  the option key picked, or "skipped" / "not_sure" / "written" (open prompt)
 //   `${id}_note`    optional own words from the guided prompt
-// Nature (3a) is two items: a dominant pick and an optional secondary pick.
+// Nature (3a) is one item with up to two ranked picks: t1_answer is the most natural
+// tendency, t1_answer2 the one that also shows up. Balanced stands alone.
+// The older second-tendency item (t1b) is no longer asked. Its saved answers are still read
+// as the second pick when t1_answer2 is empty (see LEGACY_SECOND_TEMPERAMENT).
 // Nurture (3b) asks about life experience, separately from nature.
 // Self-concept (3c) is an optional open prompt with no options.
+// Clarity Style (six everyday scenarios) and Clarity Pattern (four pairs) are written by
+// Clarity Lab. They are inspired by the ideas of William Moulton Marston and Carl Jung and
+// are not official tests. Their keys are our own.
 // Old plain-text fields from the earlier form (temperament, experience, ...) stay in
 // the database as they were; this flow does not read them.
 
@@ -15,6 +21,7 @@ export const PERSONALITY_STAGE_KEY = "personality";
 
 export const NONE = "none";
 export const BALANCED = "balanced";
+export const LEGACY_SECOND_TEMPERAMENT = "t1b";
 
 const TEMPERAMENT_CHIPS = ["energy", "calm", "focus", "care for detail", "quick reactions", "patience"];
 
@@ -41,11 +48,13 @@ const TEMPERAMENT_OPTIONS = [
   },
 ];
 
-export const PERSONALITY_ITEMS: AssessmentItem[] = [
+const CORE_ITEMS: AssessmentItem[] = [
   {
     id: "t1",
-    question: "Which tendency feels most natural to me?",
-    help: "Pick the one that fits most days. Balanced is a fine answer too.",
+    question: "Which tendencies feel most natural to me?",
+    help: "Pick up to two. The most natural one first. Balanced stands alone.",
+    maxPicks: 2,
+    exclusive: [BALANCED],
     options: [
       ...TEMPERAMENT_OPTIONS,
       {
@@ -56,23 +65,6 @@ export const PERSONALITY_ITEMS: AssessmentItem[] = [
     ],
     prompt: {
       starter: "The tendency I notice most in myself is",
-      chips: TEMPERAMENT_CHIPS,
-    },
-  },
-  {
-    id: "t1b",
-    question: "Is there a second tendency that also shows up in me?",
-    help: "Optional. Pick one, or choose no second one.",
-    options: [
-      ...TEMPERAMENT_OPTIONS,
-      {
-        key: NONE,
-        label: "No second one",
-        description: "One tendency covers it for me.",
-      },
-    ],
-    prompt: {
-      starter: "A second tendency that also shows up is",
       chips: TEMPERAMENT_CHIPS,
     },
   },
@@ -133,3 +125,157 @@ export const PERSONALITY_ITEMS: AssessmentItem[] = [
     },
   },
 ];
+
+// Clarity Style: how I work with people. Six everyday scenarios, one pick each.
+// Each option belongs to one style, in this order: drive, spark, steady, precise.
+export const STYLE_NAMES: Record<string, { name: string; description: string }> = {
+  drive: { name: "Drive", description: "Decides and acts" },
+  spark: { name: "Spark", description: "Connects and inspires" },
+  steady: { name: "Steady", description: "Calm and dependable" },
+  precise: { name: "Precise", description: "Careful and thorough" },
+};
+
+const STYLE_CHIPS = ["take charge", "bring people in", "keep things calm", "check the details"];
+
+function styleItem(id: string, question: string, answers: [string, string, string, string]): AssessmentItem {
+  const keys = ["drive", "spark", "steady", "precise"];
+  return {
+    id,
+    question,
+    options: keys.map((key, i) => ({ key, label: answers[i], description: "" })),
+    prompt: { starter: "What I would actually do is", chips: STYLE_CHIPS },
+  };
+}
+
+export const STYLE_ITEMS: AssessmentItem[] = [
+  styleItem(
+    "cs1",
+    "Your family group chat is planning a surprise birthday for your aunt. What do you do first?",
+    [
+      "Pick the date and venue, and send the plan today",
+      "Send a voice note to get everyone excited",
+      "Ask who is free and keep the plan calm",
+      "Start a shared sheet with who pays what",
+    ],
+  ),
+  styleItem(
+    "cs2",
+    "Traffic has stopped on the Third Mainland Bridge, and your passenger is worried about being late. What do you do?",
+    [
+      "Take the next exit and find a way round",
+      "Tell a story to keep everyone relaxed",
+      "Stay patient and reassure them",
+      "Check the route and give an exact arrival time",
+    ],
+  ),
+  styleItem(
+    "cs3",
+    "Tomato prices jump at the market. What do you do?",
+    [
+      "Bargain hard and decide quickly",
+      "Chat with the trader about what else is fresh",
+      "Buy from your usual seller, who has always been fair",
+      "Compare three stalls before buying",
+    ],
+  ),
+  styleItem(
+    "cs4",
+    "Your study group needs someone to lead. What do you do?",
+    [
+      "Step up and hand out tasks",
+      "Rally the group with ideas",
+      "Back whoever leads and keep things steady",
+      "Set the standard and check the work",
+    ],
+  ),
+  styleItem(
+    "cs5",
+    "NEPA cuts the light in the middle of your work. What do you do?",
+    [
+      "Switch to a backup plan at once",
+      "Message friends with the update",
+      "Wait calmly and finish what you can",
+      "Save your work and note what to fix",
+    ],
+  ),
+  styleItem(
+    "cs6",
+    "A friend is upset about a decision you disagree with. What do you do?",
+    [
+      "Say plainly what you think",
+      "Lighten the mood and look for common ground",
+      "Listen first and give it time",
+      "Go through the facts together",
+    ],
+  ),
+];
+
+// Clarity Pattern: how I take in information and decide. Four pairs, one pick each.
+// "It depends" is the balanced answer for a pair.
+export const PATTERN_NAMES: Record<string, string> = {
+  cp1: "Energy",
+  cp2: "Detail",
+  cp3: "Choice",
+  cp4: "Pace",
+};
+
+export const PATTERN_LEANINGS: Record<string, string> = {
+  outward: "Outward",
+  inward: "Inward",
+  concrete: "Concrete",
+  big_picture: "Big picture",
+  head: "Head",
+  heart: "Heart",
+  planned: "Planned",
+  open: "Open",
+  [BALANCED]: "Balanced",
+};
+
+const PATTERN_CHIPS = ["energy", "focus", "care", "flexibility"];
+
+export const PATTERN_ITEMS: AssessmentItem[] = [
+  {
+    id: "cp1",
+    question: "After a long week, what restores you?",
+    options: [
+      { key: "outward", label: "Friends, a call or a lively evening", description: "" },
+      { key: "inward", label: "A quiet evening on my own", description: "" },
+      { key: BALANCED, label: "It depends", description: "" },
+    ],
+    prompt: { starter: "What helps me most is", chips: PATTERN_CHIPS },
+  },
+  {
+    id: "cp2",
+    question: "When you learn a new job, what helps most?",
+    options: [
+      { key: "concrete", label: "Step by step, with real examples", description: "" },
+      { key: "big_picture", label: "The big picture first, then the detail", description: "" },
+      { key: BALANCED, label: "It depends", description: "" },
+    ],
+    prompt: { starter: "What helps me most is", chips: PATTERN_CHIPS },
+  },
+  {
+    id: "cp3",
+    question: "A friend asks for a loan you can only partly afford. What do you weigh most?",
+    options: [
+      { key: "head", label: "What it costs us both, logically", description: "" },
+      { key: "heart", label: "How the friendship and their family will feel", description: "" },
+      { key: BALANCED, label: "It depends", description: "" },
+    ],
+    prompt: { starter: "The thing I would look at first is", chips: PATTERN_CHIPS },
+  },
+  {
+    id: "cp4",
+    question: "You are planning a trip from Abuja to Lagos. How do you go about it?",
+    options: [
+      { key: "planned", label: "Book and plan weeks ahead", description: "" },
+      { key: "open", label: "Decide on the day, based on how I feel", description: "" },
+      { key: BALANCED, label: "It depends", description: "" },
+    ],
+    prompt: { starter: "What I usually do is", chips: PATTERN_CHIPS },
+  },
+];
+
+// Everything the personality stage asks, in order. Items are plain data, so wording can be
+// edited here without touching the flow or the map.
+export const PERSONALITY_ITEMS: AssessmentItem[] = [...CORE_ITEMS, ...STYLE_ITEMS, ...PATTERN_ITEMS];

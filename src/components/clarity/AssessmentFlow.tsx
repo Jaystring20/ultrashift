@@ -14,6 +14,7 @@ import {
   isAnswered,
   picksOf,
   standOut,
+  togglePickKeys,
 } from "@/lib/clarity/assessment";
 
 // Pure UI for the guided assessment. Saving is handled by the parent through onSave,
@@ -137,10 +138,8 @@ export default function AssessmentFlow({
   const togglePick = (key: string) => {
     if (!current) return;
     const picks = picksOf(current, answersRef.current[current.id]);
-    let nextPicks: string[];
-    if (picks.includes(key)) nextPicks = picks.filter((k) => k !== key);
-    else if (picks.length < 2) nextPicks = [...picks, key];
-    else return;
+    const nextPicks = togglePickKeys(current, picks, key);
+    if (nextPicks.join("|") === picks.join("|")) return;
     void saveChoice({ answer: nextPicks[0] ?? "", answer2: nextPicks[1] ?? "" });
   };
 
@@ -369,9 +368,11 @@ export default function AssessmentFlow({
         <p className="text-sm text-muted-foreground mb-3" aria-live="polite">
           {picks.length === 0
             ? "Pick up to two. Nothing chosen yet."
-            : picks.length === 1
-              ? "Pick up to two. One chosen, you can add one more."
-              : "Two chosen. Tap one to take it back."}
+            : current.exclusive?.includes(picks[0])
+              ? "That one stands alone. Tap it again to clear it."
+              : picks.length === 1
+                ? "Pick up to two. One chosen, you can add one more."
+                : "Two chosen. Tap one to take it back."}
         </p>
       )}
 
