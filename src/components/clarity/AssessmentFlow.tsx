@@ -384,7 +384,9 @@ export default function AssessmentFlow({
       >
         {current.options.map((opt, i) => {
           const isPicked = picks.includes(opt.key);
-          const atLimit = picks.length >= 2 && !isPicked;
+          // A standalone option (Balanced) is always tappable: it replaces the picks.
+          const standalone = current.exclusive?.includes(opt.key) ?? false;
+          const atLimit = picks.length >= 2 && !isPicked && !standalone;
           return (
             <button
               key={opt.key}
