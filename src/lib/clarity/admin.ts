@@ -35,6 +35,7 @@ export interface EnrolmentRow {
   receipt_token: string;
   receipt_filename: string | null;
   receipt_uploaded_at: string | null;
+  user_id: string | null;
 }
 
 export interface RegistrationData {
@@ -87,7 +88,7 @@ export async function loadAdminData(): Promise<{
     supabase.from("cohorts").select("id, name, price_ngn").order("created_at", { ascending: true }),
     supabase
       .from("enrolments")
-      .select("id, cohort_id, email, full_name, payment_status, payment_reference, created_at, confirmed_at, base_price_ngn, discount_ngn, amount_due_ngn, promo_code_id, source, registration_data, receipt_token, receipt_filename, receipt_uploaded_at")
+      .select("id, cohort_id, email, full_name, payment_status, payment_reference, created_at, confirmed_at, base_price_ngn, discount_ngn, amount_due_ngn, promo_code_id, source, registration_data, receipt_token, receipt_filename, receipt_uploaded_at, user_id")
       .order("created_at", { ascending: false }),
     supabase
       .from("promo_codes")

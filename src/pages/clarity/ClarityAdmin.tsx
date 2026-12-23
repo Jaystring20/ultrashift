@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -522,6 +522,11 @@ function EnrolmentCard({
             {pending && (
               <Button size="sm" variant="outline" onClick={copyLink}>
                 Copy receipt link
+              </Button>
+            )}
+            {row.user_id && (
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/clarity-lab/admin/participants/${row.id}`}>View responses</Link>
               </Button>
             )}
             {row.receipt_uploaded_at && (
