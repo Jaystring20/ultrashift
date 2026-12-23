@@ -33,12 +33,13 @@ export const SCOPE_TITLE: Record<SummaryScope, string> = {
 
 // Shown to the participant before any summary is made. Must be accepted once.
 export const CONSENT_TEXT =
-  "Your answers and the notes you wrote will be sent to AssemblyAI, which passes them to the Claude model " +
+  "Everything you answered in Self, Situation and Strategy, with the notes you wrote, will be sent to AssemblyAI, which passes them to the Claude model " +
   "(by Anthropic) to write a short summary. AssemblyAI says it keeps no copy of the text of these requests or replies, only usage records, " +
   "and does not use them for training. A copy of the summary is kept in Ultrashift's database until it is withdrawn or deleted. " +
   "Your name, account details and contact details are not sent, and email addresses, phone numbers and links are removed from notes. " +
   "Please do not write names in your notes, because names are not removed automatically. " +
-  "Your facilitator reviews each summary before you see it. You can always use the template reading instead.";
+  "Your facilitator reviews each summary before you see it, and the full profile is kept with your summary. " +
+  "You can always use the template reading instead.";
 
 const STAGE_FOR_SCOPE: Record<Exclude<SummaryScope, "combined">, { key: string; items: AssessmentItem[] }[]> = {
   self: [
@@ -70,24 +71,14 @@ function linesFor(state: ClarityState, stageKey: string, items: AssessmentItem[]
   return lines;
 }
 
+const ALL_STAGES = [...STAGE_FOR_SCOPE.self, ...STAGE_FOR_SCOPE.situation, ...STAGE_FOR_SCOPE.strategy];
+
 // The model input for one scope. Empty string when there is nothing to summarise.
+// The combined profile uses every answer in Self, Situation and Strategy, with the notes
+// the person wrote. The other scopes use their own stage only.
 export function buildSummaryInput(state: ClarityState, scope: SummaryScope): string {
-  if (scope === "combined") {
-    // The combined insight uses the three picks only, never the notes.
-    const lines: string[] = [];
-    for (const [stageKey, items, id] of [
-      [PERSONALITY_STAGE_KEY, PERSONALITY_ITEMS, "t1"],
-      [SITUATION_STAGE_KEY, SITUATION_ITEMS, "l1"],
-      [STRATEGY_STAGE_KEY, STRATEGY_ITEMS, "g1"],
-    ] as const) {
-      const item = items.find((i) => i.id === id);
-      const a1 = latestValue(state, stageKey, answerField(id));
-      const keys = item && typeof a1 === "string" ? picksOf(item, { answer: a1, answer2: undefined, note: "" }) : [];
-      if (item && keys.length > 0) lines.push(`Question: ${item.question}\nChoice: ${joinPickLabels(item, keys)}`);
-    }
-    return lines.join("\n\n");
-  }
-  return STAGE_FOR_SCOPE[scope]
+  const stages = scope === "combined" ? ALL_STAGES : STAGE_FOR_SCOPE[scope];
+  return stages
     .flatMap(({ key, items }) => linesFor(state, key, items))
     .join("\n\n");
 }
