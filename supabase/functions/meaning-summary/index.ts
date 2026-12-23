@@ -22,7 +22,13 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Short scope summaries use Haiku. The combined profile uses a stronger model (see the PR for cost).
 const MODEL = Deno.env.get("MEANING_MODEL") ?? "claude-haiku-5-5";
+const MODEL_COMBINED = Deno.env.get("MEANING_MODEL_COMBINED") ?? "claude-sonnet-5-5";
+const MAX_BODY = 6000;
+// The consent text the person agrees to. It must match CONSENT_TEXT in the client. A row with any other
+// text (for example, consent given to an earlier wording) does not count, so people agree again.
+const CONSENT_TEXT = "Everything you answered in Self, Situation and Strategy, with the notes you wrote, will be sent to AssemblyAI, which passes them to the Claude model (by Anthropic) to write a short summary. AssemblyAI says it keeps no copy of the text of these requests or replies, only usage records, and does not use them for training. A copy of the summary is kept in Ultrashift's database until it is withdrawn or deleted. Your name, account details and contact details are not sent, and email addresses, phone numbers and links are removed from notes. Please do not write names in your notes, because names are not removed automatically. Your facilitator reviews each summary before you see it, and the full profile is kept with your summary. You can always use the template reading instead.";
 const SCOPES = ["self", "situation", "strategy", "combined"] as const;
 type Scope = (typeof SCOPES)[number];
 
@@ -35,16 +41,28 @@ const SYSTEM = [
   "Finish with one question the person could bring to a one-to-one session.",
 ].join(" ");
 
+const SYSTEM_PROFILE = [
+  "You write a personal profile for a person doing a self-discovery programme, from their own answers only.",
+  "Use only the answers provided. Quote the person's own words exactly as written, in quotation marks, where they support a point.",
+  "Never invent facts, history, feelings or traits that are not in the answers.",
+  "Do not diagnose, make clinical or psychological claims, or label the person with a type they did not choose.",
+  "Explain how the temperament, Clarity Style and Clarity Pattern fit together, but say they reflect the answers, not scores.",
+  "If an area has no answers, say so plainly and do not guess. If there are too few answers overall for a reliable profile, say that first and keep the profile short.",
+  "Format exactly: a heading 'At a glance' with three short lines; then these headings in this order:",
+  "'How your parts fit together', 'Strengths', 'Patterns to watch', 'What drives you', 'Where Situation and Strategy agree with you', 'Where they pull against you', 'Questions for your one-to-one'.",
+  "Under each heading write two to four plain sentences or short bullet points. Write in the second person. No more than 700 words.",
+].join(" ");
+
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g;
 const PHONE = /\+?\d[\d\s().-]{7,}\d/g;
 const LINK = /https?:\/\/\S+/g;
 
-export function redact(text: string): string {
+export function redact(text: string, limit = 500): string {
   return text
     .replace(EMAIL, "[email removed]")
     .replace(LINK, "[link removed]")
     .replace(PHONE, "[number removed]")
-    .slice(0, 500);
+    .slice(0, limit);
 }
 
 function corsHeaders(origin: string): Record<string, string> {
@@ -70,7 +88,7 @@ async function sha256(text: string): Promise<string> {
 
 // AssemblyAI LLM Gateway: OpenAI-style chat completions. The key goes in the
 // `authorization` header with no "Bearer" prefix, as in AssemblyAI's examples.
-async function callModel(userText: string): Promise<string> {
+async function callModel(userText: string, model: string, system: string, maxTokens: number): Promise<string> {
   const key = Deno.env.get("ASSEMBLYAI_API_KEY");
   if (!key) throw new Error("ASSEMBLYAI_API_KEY is not set");
   const url =
@@ -82,19 +100,31 @@ async function callModel(userText: string): Promise<string> {
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 300,
+      model,
+      max_tokens: maxTokens,
       messages: [
-        { role: "system", content: SYSTEM },
+        { role: "system", content: system },
         { role: "user", content: userText },
       ],
     }),
   });
-  if (!res.ok) throw new Error(`model request failed: ${res.status}`);
+  if (!res.ok) {
+    // Logs the gateway's error message only (never the request or the reply), so a failure can be diagnosed.
+    const detail = await res.text().then((t) => {
+      try {
+        const j = JSON.parse(t);
+        const m = j?.error?.message ?? j?.message ?? j?.error ?? "";
+        return String(m).slice(0, 160);
+      } catch {
+        return "";
+      }
+    });
+    throw new Error(`model request failed: ${res.status} ${detail}`.trim());
+  }
   const data = await res.json();
   const text = data?.choices?.[0]?.message?.content;
   if (typeof text !== "string" || text.trim() === "") throw new Error("empty model reply");
-  return text.trim().slice(0, 2000);
+  return text.trim().slice(0, MAX_BODY);
 }
 
 Deno.serve(async (req) => {
@@ -124,11 +154,11 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "consent") {
-    const text = String(body.consentText ?? "");
-    if (text.length < 20) return json({ error: "consent text missing" }, 400, cors);
+    if (String(body.consentText ?? "").length < 20) return json({ error: "consent text missing" }, 400, cors);
+    // Stores the current wording from this server, not whatever the browser sends.
     const { error } = await service
       .from("meaning_summary_consent")
-      .upsert({ participant_id: userId, consent_text: text, consented_at: new Date().toISOString() });
+      .upsert({ participant_id: userId, consent_text: CONSENT_TEXT, consented_at: new Date().toISOString() });
     if (error) {
       console.error("consent save failed:", error.message);
       return json({ error: "could not record consent" }, 500, cors);
@@ -157,14 +187,14 @@ Deno.serve(async (req) => {
     // Consent first. Nothing is sent to the model without it.
     const { data: consent, error: consentErr } = await service
       .from("meaning_summary_consent")
-      .select("participant_id")
+      .select("participant_id, consent_text")
       .eq("participant_id", userId)
       .maybeSingle();
     if (consentErr) {
       console.error("consent lookup failed:", consentErr.message);
       return json({ error: "could not check consent" }, 500, cors);
     }
-    if (!consent) return json({ error: "consent needed" }, 403, cors);
+    if (!consent || consent.consent_text !== CONSENT_TEXT) return json({ error: "consent needed" }, 403, cors);
 
     // Stable: if an approved summary exists, return it instead of making a new one.
     const { data: approved } = await service
@@ -180,7 +210,7 @@ Deno.serve(async (req) => {
 
     const input = String(body.input ?? "").trim();
     if (input === "") return json({ error: "no answers to summarise" }, 400, cors);
-    const cleaned = redact(input);
+    const cleaned = redact(input, scope === "combined" ? 8000 : 500);
     const inputHash = await sha256(`${scope}|${cleaned}`);
 
     // Reuse an existing draft for the same input rather than paying for another call.
@@ -198,7 +228,9 @@ Deno.serve(async (req) => {
 
     let text: string;
     try {
-      text = await callModel(cleaned);
+      text = scope === "combined"
+        ? await callModel(cleaned, MODEL_COMBINED, SYSTEM_PROFILE, 1800)
+        : await callModel(cleaned, MODEL, SYSTEM, 300);
     } catch (e) {
       // Logs the reason only (never the answers or the reply). The participant sees the template reading.
       console.error("model unavailable:", e instanceof Error ? e.message : "unknown error");
@@ -221,7 +253,7 @@ Deno.serve(async (req) => {
       version,
       body: text,
       status: "draft",
-      model: MODEL,
+      model: scope === "combined" ? MODEL_COMBINED : MODEL,
       input_hash: inputHash,
     });
     if (error) {
@@ -241,7 +273,7 @@ Deno.serve(async (req) => {
     else if (decision === "reject") patch.status = "rejected";
     else if (decision === "edit") {
       const edited = String(body.body ?? "").trim();
-      if (edited === "" || edited.length > 2000) return json({ error: "edited text needed" }, 400, cors);
+      if (edited === "" || edited.length > MAX_BODY) return json({ error: "edited text needed" }, 400, cors);
       patch.body = edited;
       patch.status = "approved";
     } else return json({ error: "unknown decision" }, 400, cors);
