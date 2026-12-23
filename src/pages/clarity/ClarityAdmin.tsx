@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -62,6 +62,17 @@ type PromoValues = z.infer<typeof promoSchema>;
 
 type Phase = "loading" | "signed-out" | "forbidden" | "error" | "ready";
 
+function SummaryTile({ label, value }: { label: string; value: string }) {
+  return (
+    <Card>
+      <CardContent className="p-5">
+        <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+        <dd className="mt-1 text-lg font-semibold">{value}</dd>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function ClarityAdmin() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [cohorts, setCohorts] = useState<CohortRow[]>([]);
@@ -70,6 +81,7 @@ export default function ClarityAdmin() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string, string>>({});
+  const [view, setView] = useState<"participants" | "add" | "promos" | "settings">("participants");
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -224,7 +236,7 @@ export default function ClarityAdmin() {
           <p className="text-sm font-semibold uppercase tracking-wide text-primary mb-2">
             Clarity Lab admin
           </p>
-          <h1 className="mb-6">Enrolments and payments</h1>
+          <h1 className="mb-6">Participants and payments</h1>
 
           {phase === "loading" && <p className="text-muted-foreground">Loading…</p>}
 
@@ -238,9 +250,38 @@ export default function ClarityAdmin() {
 
           {phase === "ready" && (
             <div className="space-y-8">
-              <PaymentSettingsCard />
+              <dl className="grid gap-4 sm:grid-cols-4" aria-label="Summary">
+                <SummaryTile label="Participants" value={String(enrolments.length)} />
+                <SummaryTile label="Awaiting payment" value={String(enrolments.filter((e) => e.payment_status !== "confirmed").length)} />
+                <SummaryTile label="Paid" value={String(enrolments.filter((e) => e.payment_status === "confirmed").length)} />
+                <SummaryTile label="Active promo codes" value={String(promos.filter((p) => p.active && new Date(p.expires_at) > new Date() && !(p.max_uses != null && p.uses >= p.max_uses)).length)} />
+              </dl>
+
+              <nav aria-label="Admin sections" className="flex flex-wrap gap-2 print:hidden">
+                {(
+                  [
+                    ["participants", "Participants"],
+                    ["add", "Add participant"],
+                    ["promos", "Promo codes"],
+                    ["settings", "Payment settings"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <Button
+                    key={key}
+                    size="sm"
+                    variant={view === key ? "default" : "outline"}
+                    aria-current={view === key ? "page" : undefined}
+                    onClick={() => setView(key)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </nav>
+
+              {view === "settings" && <PaymentSettingsCard />}
               {pageError && <p className="text-sm text-destructive">{pageError}</p>}
 
+              {view === "add" && (
               <Card>
                 <CardContent className="p-6">
                   <h2 className="mb-4 text-xl">Add a participant</h2>
@@ -292,7 +333,9 @@ export default function ClarityAdmin() {
                   </form>
                 </CardContent>
               </Card>
+              )}
 
+              {view === "promos" && (
               <Card>
                 <CardContent className="p-6">
                   <h2 className="mb-4 text-xl">Promo codes</h2>
@@ -397,7 +440,9 @@ export default function ClarityAdmin() {
                   </div>
                 </CardContent>
               </Card>
+              )}
 
+              {view === "participants" && (
               <div className="space-y-3">
                 <h2 className="text-xl">Participants</h2>
                 {enrolments.length === 0 && <p className="text-muted-foreground">No participants yet.</p>}
@@ -417,6 +462,7 @@ export default function ClarityAdmin() {
                   />
                 ))}
               </div>
+              )}
             </div>
           )}
         </div>
@@ -522,6 +568,11 @@ function EnrolmentCard({
             {pending && (
               <Button size="sm" variant="outline" onClick={copyLink}>
                 Copy receipt link
+              </Button>
+            )}
+            {row.user_id && (
+              <Button asChild size="sm" variant="outline">
+                <Link to={`/clarity-lab/admin/participants/${row.id}`}>View responses</Link>
               </Button>
             )}
             {row.receipt_uploaded_at && (

@@ -1,0 +1,263 @@
+import { useEffect, useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import { Layout } from "@/components/layout/Layout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, ChevronDown, Printer } from "lucide-react";
+import { checkAdmin } from "@/lib/clarity/admin";
+import { loadParticipant, loadParticipantState, type ParticipantRecord } from "@/lib/clarity/participant";
+import { JOURNEY_GROUPS, groupProgress, stageTitle } from "@/lib/clarity/journey";
+import { STAGES } from "@/lib/clarity/stages";
+import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
+import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
+import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
+import type { ClarityState } from "@/lib/clarity/store";
+import { getMeaningReading } from "@/lib/clarity/meaningReading";
+
+type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
+
+function AnswerRow({ row }: { row: FacilitatorRow }) {
+  return (
+    <div className="grid gap-1 p-4 sm:grid-cols-3 sm:gap-4">
+      <dt className="text-sm font-medium text-muted-foreground">{row.label}</dt>
+      <dd className="sm:col-span-2 space-y-1 text-sm">
+        <span className={`whitespace-pre-wrap ${row.answer ? "" : "italic text-muted-foreground"}`}>
+          {row.answer ?? "Not answered"}
+        </span>
+        {row.note && (
+          <span className="block whitespace-pre-wrap rounded bg-muted/60 p-2 text-muted-foreground">
+            In their words: {row.note}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+// Each stage is a collapsible block on screen. Printing always shows every answer.
+function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; stageKey: string; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const rows = rowsForStage(state, stageKey);
+  const answered = rows.filter((r) => r.answer).length;
+  const completedAt = state.completed[stageKey];
+
+  return (
+    <div className="rounded-md border">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 p-4 text-left print:cursor-default"
+      >
+        <span className="space-y-1">
+          <span className="block font-semibold">{stageTitle(stageKey)}</span>
+          <span className="block text-xs text-muted-foreground">
+            {answered} of {rows.length} answered
+            {completedAt ? ` · completed ${new Date(completedAt).toLocaleDateString("en-NG")}` : " · not completed"}
+          </span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform print:hidden ${open ? "rotate-180" : ""}`} />
+      </button>
+      <dl className={`divide-y border-t ${open ? "" : "hidden"} print:block`}>
+        {rows.length === 0 ? (
+          <p className="p-4 text-sm text-muted-foreground">No questions for this stage.</p>
+        ) : (
+          rows.map((row, i) => <AnswerRow key={`${row.label}-${i}`} row={row} />)
+        )}
+      </dl>
+    </div>
+  );
+}
+
+function SummaryTile({ label, value }: { label: string; value: string }) {
+  return (
+    <Card>
+      <CardContent className="p-5">
+        <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+        <dd className="mt-1 text-lg font-semibold">{value}</dd>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function ClarityParticipant() {
+  const { enrolmentId = "" } = useParams();
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [participant, setParticipant] = useState<ParticipantRecord | null>(null);
+  const [state, setState] = useState<ClarityState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const admin = await checkAdmin();
+        if (cancelled) return;
+        if (admin === null) return setPhase("signed-out");
+        if (!admin) return setPhase("forbidden");
+        const row = await loadParticipant(enrolmentId);
+        if (cancelled) return;
+        if (!row) return setPhase("missing");
+        const loaded = await loadParticipantState(row);
+        if (cancelled) return;
+        setParticipant(row);
+        setState(loaded);
+        setPhase("ready");
+      } catch (e) {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : "Could not load this participant.");
+        setPhase("error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [enrolmentId]);
+
+  if (phase === "loading") return null;
+  if (phase === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
+
+  const shell = (children: React.ReactNode) => (
+    <Layout>
+      <Helmet>
+        <title>Participant responses | Clarity Lab | Ultrashift</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+      <section className="section-padding">
+        <div className="container-narrow space-y-8">
+          <Button asChild variant="ghost" size="sm" className="px-0 print:hidden">
+            <Link to="/clarity-lab/admin">
+              <ArrowLeft className="h-4 w-4 mr-1" /> Back to admin
+            </Link>
+          </Button>
+          {children}
+        </div>
+      </section>
+    </Layout>
+  );
+
+  if (phase === "forbidden") return shell(<p>This page is for the facilitator only.</p>);
+  if (phase === "missing") return shell(<p>No participant found for this link.</p>);
+  if (phase === "error") return shell(<p className="text-destructive">{error}</p>);
+  if (!participant || !state) return null;
+
+  const groups = groupProgress(state);
+  const doneCount = STAGES.filter((s) => state.completed[s.key]).length;
+  const currentPart = groups.find((g) => g.status !== "complete")?.group.label ?? "All parts complete";
+  const hasAccount = Boolean(participant.user_id);
+  const highlights = highlightRows(state);
+
+  return shell(
+    <>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-wide text-primary mb-2">Participant responses</p>
+          <h1 className="mb-2">{participant.full_name || participant.email}</h1>
+          <p className="text-muted-foreground">{participant.email}</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => window.print()} className="print:hidden">
+          <Printer className="h-4 w-4 mr-1" /> Print full responses
+        </Button>
+      </header>
+
+      <dl className="grid gap-4 sm:grid-cols-3" aria-label="Summary">
+        <SummaryTile label="Stages complete" value={`${doneCount} of ${STAGES.length}`} />
+        <SummaryTile label="Current part" value={currentPart} />
+        <SummaryTile
+          label="Payment"
+          value={participant.payment_status === "confirmed" ? "Confirmed" : "Awaiting confirmation"}
+        />
+      </dl>
+
+      {!hasAccount && (
+        <Card>
+          <CardContent className="p-6">
+            <p>This participant has not signed in yet, so there are no answers to show.</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {hasAccount && (
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <div>
+              <h2 className="text-xl">For the one-on-one</h2>
+              <p className="text-sm text-muted-foreground">
+                The answers to read first. The full set is below.
+              </p>
+            </div>
+            <dl className="divide-y rounded-md border">
+              {highlights.map((row, i) => (
+                <AnswerRow key={`${row.label}-${i}`} row={row} />
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      )}
+
+      {hasAccount && getMeaningReading(state) && (
+        <Card>
+          <CardContent className="p-6 space-y-3">
+            <h2 className="text-xl">Personal reading</h2>
+            <p className="text-sm text-muted-foreground">Built from the participant's saved answers.</p>
+            <p className="font-medium">{getMeaningReading(state)!.combined.headline}</p>
+            {getMeaningReading(state)!.combined.quotes.length > 0 && (
+              <ul className="list-disc pl-5 text-sm space-y-1">
+                {getMeaningReading(state)!.combined.quotes.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            )}
+            <p className="text-sm">
+              <span className="font-semibold">Question to bring: </span>
+              {getMeaningReading(state)!.combined.question}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {hasAccount && selfLensComplete(state) && (
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl">Discovery map</h2>
+                <p className="text-sm text-muted-foreground">
+                  Built from the participant's own Self answers. Read it with them in the one-on-one.
+                </p>
+              </div>
+              <Badge variant="secondary">Self complete</Badge>
+            </div>
+            <DiscoveryMap map={buildDiscoveryMap(state)} />
+          </CardContent>
+        </Card>
+      )}
+
+      {hasAccount && (
+        <section aria-labelledby="all-answers" className="space-y-6">
+          <h2 id="all-answers" className="text-xl">All answers</h2>
+          {JOURNEY_GROUPS.map((group) => {
+            const gp = groups.find((g) => g.group.key === group.key);
+            return (
+              <Card key={group.key} aria-labelledby={`admin-${group.key}`}>
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 id={`admin-${group.key}`} className="text-lg font-semibold">
+                      {group.label}
+                    </h3>
+                    <Badge variant="outline">{gp ? `${gp.done} of ${gp.total} complete` : ""}</Badge>
+                  </div>
+                  {group.stageKeys.map((key) => (
+                    <StageBlock key={key} state={state} stageKey={key} defaultOpen={false} />
+                  ))}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </section>
+      )}
+    </>,
+  );
+}
