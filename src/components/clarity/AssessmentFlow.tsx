@@ -3,13 +3,16 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft } from "lucide-react";
 import {
+  AnswerPatch,
   AssessmentItem,
   Answers,
   ItemAnswer,
   NOT_SURE,
   SKIPPED,
+  WRITTEN,
   appendChip,
   isAnswered,
+  picksOf,
   standOut,
 } from "@/lib/clarity/assessment";
 
@@ -24,9 +27,11 @@ export interface AssessmentFlowProps {
   intro: string;
   items: AssessmentItem[];
   initialAnswers: Answers;
-  onSave: (itemId: string, patch: { answer?: string; note?: string }) => Promise<void>;
+  onSave: (itemId: string, patch: AnswerPatch) => Promise<void>;
   onFinish: () => Promise<void>;
   onLeaveForNow: () => void;
+  // true: no opening card. Starts at the first open question and shows the intro on it.
+  inlineGuide?: boolean;
 }
 
 const NOTE_DEBOUNCE_MS = 800;
@@ -41,12 +46,18 @@ export default function AssessmentFlow({
   onSave,
   onFinish,
   onLeaveForNow,
+  inlineGuide = false,
 }: AssessmentFlowProps) {
   const n = items.length;
   const hasProgress = items.some((it) => isAnswered(initialAnswers[it.id]?.answer));
 
   // -1 is the intro card, 0..n-1 are questions, n is the closing card.
-  const [step, setStep] = useState(-1);
+  // With inlineGuide there is no intro card, so the first screen is the first open question.
+  const [step, setStep] = useState(() => {
+    if (!inlineGuide) return -1;
+    const firstOpen = items.findIndex((it) => !isAnswered(initialAnswers[it.id]?.answer));
+    return firstOpen === -1 ? n : firstOpen;
+  });
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
   const answersRef = useRef<Answers>(initialAnswers);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -54,7 +65,7 @@ export default function AssessmentFlow({
   const [finishFailed, setFinishFailed] = useState(false);
 
   // Changes not yet saved. A failed save stays here and is retried by the next save.
-  const dirty = useRef<Record<string, { answer?: string; note?: string }>>({});
+  const dirty = useRef<Record<string, AnswerPatch>>({});
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -74,7 +85,7 @@ export default function AssessmentFlow({
     return next;
   };
 
-  const persist = async (id: string, patch: { answer?: string; note?: string }) => {
+  const persist = async (id: string, patch: AnswerPatch) => {
     setSaveState("saving");
     try {
       await onSave(id, patch);
@@ -105,15 +116,32 @@ export default function AssessmentFlow({
     return allSaved;
   };
 
-  const markDirty = (id: string, patch: { answer?: string; note?: string }) => {
+  const markDirty = (id: string, patch: AnswerPatch) => {
     dirty.current[id] = { ...dirty.current[id], ...patch };
   };
 
+  const saveChoice = async (next: Partial<ItemAnswer>) => {
+    if (!current) return false;
+    setItem(current.id, next);
+    markDirty(current.id, next);
+    return flush();
+  };
+
+  // One pick (or Skip / Not sure). Two-pick items clear the second pick at the same time.
   const choose = async (key: string) => {
     if (!current) return false;
-    setItem(current.id, { answer: key });
-    markDirty(current.id, { answer: key });
-    return flush();
+    return saveChoice(current.maxPicks === 2 ? { answer: key, answer2: "" } : { answer: key });
+  };
+
+  // Two-pick items: tapping a chosen option takes it back, and a third pick is refused.
+  const togglePick = (key: string) => {
+    if (!current) return;
+    const picks = picksOf(current, answersRef.current[current.id]);
+    let nextPicks: string[];
+    if (picks.includes(key)) nextPicks = picks.filter((k) => k !== key);
+    else if (picks.length < 2) nextPicks = [...picks, key];
+    else return;
+    void saveChoice({ answer: nextPicks[0] ?? "", answer2: nextPicks[1] ?? "" });
   };
 
   const onNoteChange = (text: string) => {
@@ -139,8 +167,17 @@ export default function AssessmentFlow({
     setStep((s) => s - 1);
   };
 
+  // Open prompts (no options) move on once the person has written something.
+  const isOpenItem = (item: AssessmentItem | null) => item !== null && item.options.length === 0;
+
   const goNext = async () => {
-    if (!current || !isAnswered(currentAnswer?.answer)) return;
+    if (!current) return;
+    if (isOpenItem(current)) {
+      if (!currentAnswer || currentAnswer.note.trim() === "") return;
+      if (currentAnswer.answer !== WRITTEN && !(await choose(WRITTEN))) return;
+    } else if (!isAnswered(currentAnswer?.answer)) {
+      return;
+    }
     if (!(await flush())) return;
     setStep((s) => s + 1);
   };
@@ -159,7 +196,8 @@ export default function AssessmentFlow({
     if (next === null || !current) return;
     e.preventDefault();
     optionRefs.current[next]?.focus();
-    void choose(current.options[next].key);
+    // Two-pick items only move focus; a choice needs Space or Enter, so arrowing never adds a pick.
+    if (current.maxPicks !== 2) void choose(current.options[next].key);
   };
 
   const start = () => {
@@ -290,25 +328,36 @@ export default function AssessmentFlow({
   // Question screen
   if (!current) return null;
   const selected = currentAnswer?.answer;
-  const canNext = isAnswered(selected);
   const note = currentAnswer?.note ?? "";
+  const openItem = isOpenItem(current);
+  const canNext = openItem ? note.trim() !== "" : isAnswered(selected);
   const selectedIndex = current ? current.options.findIndex((o) => o.key === selected) : -1;
+  const multi = current.maxPicks === 2;
+  const picks = multi ? picksOf(current, currentAnswer) : [];
 
   return (
     <div className="mx-auto w-full max-w-xl px-5 py-8 sm:py-12">
       <div className="flex items-center justify-between mb-8">
-        <button
-          type="button"
-          onClick={goBack}
-          className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {step === 0 ? "Intro" : "Back"}
-        </button>
+        {step === 0 && inlineGuide ? (
+          <span aria-hidden="true" />
+        ) : (
+          <button
+            type="button"
+            onClick={goBack}
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {step === 0 ? "Intro" : "Back"}
+          </button>
+        )}
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {step + 1} of {n}
         </p>
       </div>
+
+      {inlineGuide && step === 0 && (
+        <p className="text-muted-foreground mb-8 leading-relaxed">{intro}</p>
+      )}
 
       <h1 className="text-2xl sm:text-3xl leading-snug mb-2">{current.question}</h1>
       {current.help && (
@@ -316,6 +365,51 @@ export default function AssessmentFlow({
       )}
       {!current.help && <div className="mb-6" />}
 
+      {!openItem && multi && (
+        <p className="text-sm text-muted-foreground mb-3" aria-live="polite">
+          {picks.length === 0
+            ? "Pick up to two. Nothing chosen yet."
+            : picks.length === 1
+              ? "Pick up to two. One chosen, you can add one more."
+              : "Two chosen. Tap one to take it back."}
+        </p>
+      )}
+
+      {!openItem && multi && (
+      <div
+        role="group"
+        aria-label={current.question}
+        className="grid gap-3 mb-8"
+      >
+        {current.options.map((opt, i) => {
+          const isPicked = picks.includes(opt.key);
+          const atLimit = picks.length >= 2 && !isPicked;
+          return (
+            <button
+              key={opt.key}
+              ref={(el) => (optionRefs.current[i] = el)}
+              type="button"
+              aria-pressed={isPicked}
+              disabled={atLimit}
+              onClick={() => togglePick(opt.key)}
+              onKeyDown={(e) => onOptionKey(e, i)}
+              className={`min-h-[44px] w-full rounded-2xl border px-5 py-4 text-left transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+                isPicked
+                  ? "border-foreground bg-card shadow-sm"
+                  : "border-border bg-card/60 hover:border-foreground/40"
+              }`}
+            >
+              <span className="block font-medium">{opt.label}</span>
+              <span className="block text-sm text-muted-foreground mt-1">
+                {opt.description}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      )}
+
+      {!openItem && !multi && (
       <div
         role="radiogroup"
         aria-label={current.question}
@@ -348,10 +442,15 @@ export default function AssessmentFlow({
           );
         })}
       </div>
+      )}
 
       <div className="rounded-2xl border bg-card p-5 mb-8">
         <label htmlFor={`${current.id}-note`} className="block text-sm font-medium mb-1">
-          Finish the sentence, if it helps
+          {openItem
+            ? "Write in your own words"
+            : multi
+              ? "Something else, in your own words, if it helps"
+              : "Finish the sentence, if it helps"}
         </label>
         <p className="text-sm text-muted-foreground mb-3">
           {current.prompt.starter}
@@ -411,9 +510,25 @@ export default function AssessmentFlow({
 
       <div role="status" className="mt-4 min-h-[1.25rem] text-sm text-muted-foreground">
         {!canNext
-          ? "Pick the one closest to you, or use Skip or Not sure."
+          ? openItem
+            ? "Write a few words, or use Skip or Not sure."
+            : multi
+              ? "Pick one or two, or use Skip or Not sure."
+              : "Pick the one closest to you, or use Skip or Not sure."
           : saveLine}
       </div>
+
+      {inlineGuide && (
+        <div className="mt-6 text-center">
+          <button
+            type="button"
+            onClick={onLeaveForNow}
+            className="min-h-[44px] px-4 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Come back later
+          </button>
+        </div>
+      )}
     </div>
   );
 }

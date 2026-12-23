@@ -3,14 +3,19 @@
 // Storage: each item writes two fields into stage_entries under the existing
 // "frame" stage key, so unlocking and completion work the same as the other stages:
 //   `${id}_answer`  the option key the person picked, or "skipped" / "not_sure"
+//   `${id}_answer2` the second option key, only for items with maxPicks 2 (empty when none)
 //   `${id}_note`    optional own words from the guided prompt
 // Entries are append-only, so the latest version of each field is the current answer.
+// For a two-pick item, `${id}_answer` always holds the first pick, so readers that only
+// look at `${id}_answer` still get a valid option key.
 // Completion is recorded by markStageComplete, as for every other stage.
 
 export const ASSESSMENT_STAGE_KEY = "frame";
 
 export const SKIPPED = "skipped";
 export const NOT_SURE = "not_sure";
+// Stored as the answer for an open prompt (an item with no options) once words are written.
+export const WRITTEN = "written";
 
 export interface AssessmentOption {
   key: string;
@@ -23,6 +28,7 @@ export interface AssessmentItem {
   question: string;
   help?: string;
   options: AssessmentOption[]; // 3 or 4
+  maxPicks?: 1 | 2; // default 1. 2 lets the person pick up to two options
   prompt: {
     starter: string; // shown as a sentence to finish, e.g. "The last time this happened, I ..."
     chips: string[]; // tappable words that add to the answer
@@ -31,12 +37,21 @@ export interface AssessmentItem {
 
 export interface ItemAnswer {
   answer?: string; // option key, SKIPPED or NOT_SURE; undefined means not yet answered
+  answer2?: string; // second option key for maxPicks 2 items; undefined or "" when none
   note: string;
+}
+
+// What the parent saves for one item. Only the fields present are written.
+export interface AnswerPatch {
+  answer?: string;
+  answer2?: string;
+  note?: string;
 }
 
 export type Answers = Record<string, ItemAnswer>;
 
 export const answerField = (itemId: string) => `${itemId}_answer`;
+export const answer2Field = (itemId: string) => `${itemId}_answer2`;
 export const noteField = (itemId: string) => `${itemId}_note`;
 
 export const ASSESSMENT_ITEMS: AssessmentItem[] = [
@@ -64,6 +79,7 @@ export const ASSESSMENT_ITEMS: AssessmentItem[] = [
       { key: "cause", label: "Look for what went wrong", description: "I want to understand why it happened." },
       { key: "retreat", label: "Need time on my own", description: "I step back before I can think clearly." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "When my plans change, the first thing I notice is",
       chips: ["tension", "relief", "curiosity", "control", "fatigue"],
@@ -79,6 +95,7 @@ export const ASSESSMENT_ITEMS: AssessmentItem[] = [
       { key: "growth", label: "Growth and new challenges", description: "I want to become more than I am now." },
       { key: "fairness", label: "Fairness and doing what is right", description: "My choices need to match my values." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "What I most want to protect is",
       chips: ["my time", "my peace", "my family", "my future", "my freedom"],
@@ -107,6 +124,7 @@ export const ASSESSMENT_ITEMS: AssessmentItem[] = [
       { key: "unheard", label: "Conversations where I feel unheard", description: "I end up saying less than I mean." },
       { key: "open_loops", label: "Too many open loops", description: "Unfinished things keep pulling at my attention." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "The situation that drains me most is",
       chips: ["meetings", "waiting", "conflict", "uncertainty", "noise"],
@@ -136,6 +154,7 @@ export const ASSESSMENT_ITEMS: AssessmentItem[] = [
       { key: "view", label: "Asking someone for their view", description: "An outside perspective loosens things." },
       { key: "sleep", label: "Sleeping on it", description: "Things look different after rest." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "When I am stuck, the next step I can take is",
       chips: ["one call", "a short walk", "a draft", "a deadline", "a clear no"],
@@ -161,6 +180,25 @@ export function isAnswered(answer: string | undefined): boolean {
   return answer !== undefined && answer !== "";
 }
 
+// Option keys the person has picked, in order (at most maxPicks). Skip, Not sure and
+// written words are not picks.
+export function picksOf(item: AssessmentItem, answer: ItemAnswer | undefined): string[] {
+  if (!answer) return [];
+  const keys = [answer.answer, answer.answer2].filter(
+    (k): k is string =>
+      isAnswered(k) && k !== SKIPPED && k !== NOT_SURE && k !== WRITTEN,
+  );
+  const known = keys.filter((k) => item.options.some((o) => o.key === k));
+  return known.slice(0, item.maxPicks ?? 1);
+}
+
+// The words for a list of picks, e.g. "Growth and learning and Family and care".
+export function joinPickLabels(item: AssessmentItem, keys: string[]): string {
+  return keys
+    .map((k) => item.options.find((o) => o.key === k)?.label ?? k)
+    .join(" and ");
+}
+
 // Adds a chip word to the end of the note, with a space when needed.
 export function appendChip(note: string, chip: string): string {
   const base = note.replace(/\s+$/, "");
@@ -171,7 +209,7 @@ export function appendChip(note: string, chip: string): string {
 export interface StandOutLine {
   itemId: string;
   question: string;
-  choice: string; // the label the person picked
+  choice: string; // the label the person picked, or the labels of up to two picks joined
   words: string | null; // their own words, if they wrote any
 }
 
@@ -186,13 +224,13 @@ export function standOut(
   for (const item of items) {
     const a = answers[item.id];
     if (!a || !isAnswered(a.answer) || a.answer === SKIPPED || a.answer === NOT_SURE) continue;
-    const option = item.options.find((o) => o.key === a.answer);
-    if (!option) continue;
+    const keys = picksOf(item, a);
+    if (keys.length === 0) continue;
     const words = a.note.trim();
     picked.push({
       itemId: item.id,
       question: item.question,
-      choice: option.label,
+      choice: joinPickLabels(item, keys),
       words: words === "" ? null : words,
     });
   }
