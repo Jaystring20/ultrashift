@@ -11,6 +11,7 @@
 
 import { jsPDF } from "jspdf";
 import { LENSES, findStage, type FieldDef } from "@/lib/clarity/stages";
+import { SCOPE_TITLE, fetchApprovedSummaries, type ApprovedSummary, type SummaryScope } from "@/lib/clarity/meaningSummary";
 import { latestValue, type ClarityState } from "@/lib/clarity/store";
 import {
   ASSESSMENT_ITEMS,
@@ -88,7 +89,20 @@ export function worksheetFileName(lensKey: string, today: Date = new Date()): st
 }
 
 // Builds the PDF document for one lens without saving it, so it can be tested.
-export function buildLensPdf(state: ClarityState, lensKey: string, now: Date = new Date()): jsPDF {
+// Which lens an approved summary belongs to. The combined summary goes with Strategy.
+const LENS_FOR_SCOPE: Record<SummaryScope, string> = {
+  self: "self",
+  situation: "situation",
+  strategy: "strategy",
+  combined: "strategy",
+};
+
+export function buildLensPdf(
+  state: ClarityState,
+  lensKey: string,
+  now: Date = new Date(),
+  summaries: ApprovedSummary[] = [],
+): jsPDF {
   const lens = LENSES.find((l) => l.key === lensKey);
   if (!lens) throw new Error("Unknown lens");
 
@@ -180,10 +194,23 @@ export function buildLensPdf(state: ClarityState, lensKey: string, now: Date = n
     }
   }
 
+  // Approved AI summaries only. Drafts and withdrawn text never reach the PDF.
+  const mine = summaries.filter((x) => LENS_FOR_SCOPE[x.scope] === lensKey);
+  if (mine.length > 0) {
+    ensureSpace(20);
+    write("AI summary (approved by your facilitator)", { size: 14, bold: true, gap: 1 });
+    for (const x of mine) {
+      write(SCOPE_TITLE[x.scope], { size: 10, bold: true });
+      write(x.body, { size: 11, gap: 3 });
+    }
+  }
+
   return doc;
 }
 
-export function exportLensPdf(state: ClarityState, lensKey: string): void {
-  const doc = buildLensPdf(state, lensKey);
+export async function exportLensPdf(state: ClarityState, lensKey: string): Promise<void> {
+  // If the summaries cannot be loaded, the PDF still exports with the answers only.
+  const summaries = await fetchApprovedSummaries().catch(() => [] as ApprovedSummary[]);
+  const doc = buildLensPdf(state, lensKey, new Date(), summaries);
   doc.save(worksheetFileName(lensKey));
 }
