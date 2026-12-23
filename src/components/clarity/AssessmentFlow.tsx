@@ -28,6 +28,8 @@ export interface AssessmentFlowProps {
   onSave: (itemId: string, patch: { answer?: string; note?: string }) => Promise<void>;
   onFinish: () => Promise<void>;
   onLeaveForNow: () => void;
+  // true: no opening card. Starts at the first open question and shows the intro on it.
+  inlineGuide?: boolean;
 }
 
 const NOTE_DEBOUNCE_MS = 800;
@@ -42,12 +44,18 @@ export default function AssessmentFlow({
   onSave,
   onFinish,
   onLeaveForNow,
+  inlineGuide = false,
 }: AssessmentFlowProps) {
   const n = items.length;
   const hasProgress = items.some((it) => isAnswered(initialAnswers[it.id]?.answer));
 
   // -1 is the intro card, 0..n-1 are questions, n is the closing card.
-  const [step, setStep] = useState(-1);
+  // With inlineGuide there is no intro card, so the first screen is the first open question.
+  const [step, setStep] = useState(() => {
+    if (!inlineGuide) return -1;
+    const firstOpen = items.findIndex((it) => !isAnswered(initialAnswers[it.id]?.answer));
+    return firstOpen === -1 ? n : firstOpen;
+  });
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
   const answersRef = useRef<Answers>(initialAnswers);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -308,18 +316,26 @@ export default function AssessmentFlow({
   return (
     <div className="mx-auto w-full max-w-xl px-5 py-8 sm:py-12">
       <div className="flex items-center justify-between mb-8">
-        <button
-          type="button"
-          onClick={goBack}
-          className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {step === 0 ? "Intro" : "Back"}
-        </button>
+        {step === 0 && inlineGuide ? (
+          <span aria-hidden="true" />
+        ) : (
+          <button
+            type="button"
+            onClick={goBack}
+            className="inline-flex min-h-[44px] items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {step === 0 ? "Intro" : "Back"}
+          </button>
+        )}
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {step + 1} of {n}
         </p>
       </div>
+
+      {inlineGuide && step === 0 && (
+        <p className="text-muted-foreground mb-8 leading-relaxed">{intro}</p>
+      )}
 
       <h1 className="text-2xl sm:text-3xl leading-snug mb-2">{current.question}</h1>
       {current.help && (
@@ -429,6 +445,18 @@ export default function AssessmentFlow({
             : "Pick the one closest to you, or use Skip or Not sure."
           : saveLine}
       </div>
+
+      {inlineGuide && (
+        <div className="mt-6 text-center">
+          <button
+            type="button"
+            onClick={onLeaveForNow}
+            className="min-h-[44px] px-4 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          >
+            Come back later
+          </button>
+        </div>
+      )}
     </div>
   );
 }
