@@ -15,6 +15,7 @@ import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap"
 import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
 import type { ClarityState } from "@/lib/clarity/store";
 import { getMeaningReading } from "@/lib/clarity/meaningReading";
+import MeaningSummaryReview from "@/components/clarity/MeaningSummaryReview";
 
 type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
 
@@ -170,6 +171,10 @@ export default function ClarityParticipant() {
           value={participant.payment_status === "confirmed" ? "Confirmed" : "Awaiting confirmation"}
         />
       </dl>
+
+      {hasAccount && participant.user_id && (
+        <MeaningSummaryReview participantId={participant.user_id} />
+      )}
 
       {!hasAccount && (
         <Card>
