@@ -43,5 +43,19 @@ export function useClarityState() {
     return () => data.subscription.unsubscribe();
   }, [reload]);
 
+  // Answers can change in another tab or device. Reloading when the page comes back into view
+  // keeps screens such as the discovery map current without a full page refresh.
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    window.addEventListener("focus", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      window.removeEventListener("focus", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [reload]);
+
   return { status, state, error, reload };
 }
