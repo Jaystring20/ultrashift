@@ -9,6 +9,12 @@ export default defineConfig({
     port: 8080,
   },
   plugins: [react()],
+  define: {
+    // Build id for the Clarity Lab worker's update check. Vercel sets the commit SHA.
+    "import.meta.env.VITE_BUILD_ID": JSON.stringify(
+      process.env.VERCEL_GIT_COMMIT_SHA || Date.now().toString(36),
+    ),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
