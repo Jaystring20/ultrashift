@@ -42,6 +42,7 @@ export interface AssessmentFlowProps {
 }
 
 const NOTE_DEBOUNCE_MS = 800;
+const RETRY_MS = 5000;
 const NOTE_MAX = 600;
 
 export default function AssessmentFlow({
@@ -72,19 +73,40 @@ export default function AssessmentFlow({
   const answersRef = useRef<Answers>(initialAnswers);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [finishing, setFinishing] = useState(false);
-  const [finishFailed, setFinishFailed] = useState(false);
+  const [finishFailed, setFinishFailed] = useState<"unsaved" | "failed" | null>(null);
 
   // Changes not yet saved. A failed save stays here and is retried by the next save.
   const dirty = useRef<Record<string, AnswerPatch>>({});
   const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Saves run one after another, so a flush waits for an earlier one still in progress.
+  const flushChain = useRef<Promise<boolean>>(Promise.resolve(true));
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Writes started and not yet finished (or timed out). Used to warn before leaving the page.
+  const inFlight = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const current = step >= 0 && step < n ? items[step] : null;
   const currentAnswer: ItemAnswer | undefined = current ? answers[current.id] : undefined;
 
-  useEffect(() => () => {
-    if (noteTimer.current) clearTimeout(noteTimer.current);
+  // Leaving the page (or the step) must not drop an answer that has not been saved yet.
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => {
+      if (inFlight.current > 0 || Object.keys(dirty.current).length > 0) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      if (noteTimer.current) clearTimeout(noteTimer.current);
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      // Keep trying in the background for anything still unsaved.
+      if (Object.keys(dirty.current).length > 0) void flush();
+    };
+    // flush only uses refs, so the handlers from the first render are enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const setItem = (id: string, patch: Partial<ItemAnswer>) => {
@@ -96,23 +118,35 @@ export default function AssessmentFlow({
   };
 
   const persist = async (id: string, patch: AnswerPatch) => {
-    setSaveState("saving");
+    inFlight.current += 1;
     try {
       await onSave(id, patch);
       return true;
     } catch {
       return false;
+    } finally {
+      inFlight.current -= 1;
     }
   };
 
-  // Saves everything not yet saved. Resolves true only when all of it has been saved.
-  const flush = async (): Promise<boolean> => {
+  // Tries the unsaved answers again on its own, so a save that was stuck does not wait for the next tap.
+  const scheduleRetry = () => {
+    if (retryTimer.current) clearTimeout(retryTimer.current);
+    retryTimer.current = setTimeout(() => {
+      retryTimer.current = null;
+      void flush(true);
+    }, RETRY_MS);
+  };
+
+  const doFlush = async (isRetry: boolean): Promise<boolean> => {
     if (noteTimer.current) {
       clearTimeout(noteTimer.current);
       noteTimer.current = null;
     }
     const entries = Object.entries(dirty.current);
     if (entries.length === 0) return true;
+    // A background retry keeps the "Not saved yet" line until it succeeds, instead of flashing "Saving".
+    if (!isRetry) setSaveState("saving");
     dirty.current = {};
     let allSaved = true;
     for (const [id, patch] of entries) {
@@ -123,7 +157,20 @@ export default function AssessmentFlow({
       }
     }
     setSaveState(allSaved ? "saved" : "retry");
+    if (allSaved) {
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+    } else {
+      scheduleRetry();
+    }
     return allSaved;
+  };
+
+  // Saves everything not yet saved. Resolves true only when all of it has been saved.
+  const flush = (isRetry = false): Promise<boolean> => {
+    const run = flushChain.current.then(() => doFlush(isRetry));
+    flushChain.current = run.catch(() => false);
+    return run;
   };
 
   const markDirty = (id: string, patch: AnswerPatch) => {
@@ -215,11 +262,17 @@ export default function AssessmentFlow({
 
   const finish = async () => {
     setFinishing(true);
-    setFinishFailed(false);
+    setFinishFailed(null);
+    // Nothing is marked done while an answer is still unsaved.
+    if (!(await flush())) {
+      setFinishFailed("unsaved");
+      setFinishing(false);
+      return;
+    }
     try {
       await onFinish();
     } catch {
-      setFinishFailed(true);
+      setFinishFailed("failed");
       setFinishing(false);
     }
   };
@@ -326,7 +379,9 @@ export default function AssessmentFlow({
         </div>
         {finishFailed && (
           <p role="status" className="mt-4 text-sm text-muted-foreground">
-            Could not continue just yet. Your answers are saved, so try again in a moment.
+            {finishFailed === "unsaved"
+              ? "Some answers are not saved yet. They are still here, and we will keep trying. Try again in a moment."
+              : "Could not continue just yet. Your answers are saved, so try again in a moment."}
           </p>
         )}
       </div>

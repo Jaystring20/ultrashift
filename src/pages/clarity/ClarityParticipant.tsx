@@ -95,7 +95,14 @@ function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; sta
           <>
             {groupRows(stageKey, asked).map((group) => (
               <div key={group.title ?? "other"} className="divide-y">
-                {group.title && <p className="px-4 pt-4 text-sm font-semibold">{group.title}</p>}
+                {group.title && (
+                  <div className="px-4 pt-4">
+                    <p className="text-sm font-semibold">{group.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {group.rows.filter((r) => r.status === "answered").length} of {group.rows.length} answered
+                    </p>
+                  </div>
+                )}
                 {group.rows.map((row, i) => (
                   <AnswerRow key={`${row.label}-${i}`} row={row} />
                 ))}

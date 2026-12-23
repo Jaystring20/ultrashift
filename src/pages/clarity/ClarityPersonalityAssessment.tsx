@@ -31,6 +31,11 @@ export default function ClarityPersonalityAssessment() {
       durationLabel={part.duration}
       finishLabel={isLast ? "Finish personality" : `Continue to ${next.title}`}
       nextPart={next ? { key: next.key, title: next.title } : null}
+      topLink={
+        part.key === PERSONALITY_PARTS[0].key
+          ? null
+          : { to: `/clarity-lab/dashboard/personality/assessment?part=${PERSONALITY_PARTS[0].key}`, label: `Back to ${PERSONALITY_PARTS[0].title}` }
+      }
     />
   );
 }

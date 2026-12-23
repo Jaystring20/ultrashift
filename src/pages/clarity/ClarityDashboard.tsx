@@ -25,7 +25,7 @@ import {
 } from "@/lib/clarity/journey";
 import { supabase } from "@/lib/supabase";
 import { selfLensComplete } from "@/lib/clarity/discoveryMap";
-import { PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
+import { PERSONALITY_PARTS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { pendingParts } from "@/lib/clarity/personalityParts";
 
 const naira = (n: number | null | undefined) =>
@@ -177,6 +177,16 @@ function GroupCard({
                   </Link>
                 ) : (
                   row
+                )}
+                {isDone && key === PERSONALITY_STAGE_KEY && waiting.length === 0 && (
+                  <div className="px-4 pb-4 text-sm">
+                    <Link
+                      to={`/clarity-lab/dashboard/personality/assessment?part=${PERSONALITY_PARTS[0].key}`}
+                      className="inline-flex min-h-[44px] items-center font-medium underline underline-offset-4"
+                    >
+                      Redo {PERSONALITY_PARTS[0].title}
+                    </Link>
+                  </div>
                 )}
                 {waiting.length > 0 && (
                   <div className="space-y-2 px-4 pb-4 text-sm">
