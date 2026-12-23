@@ -35,6 +35,7 @@ import {
   STYLE_NAMES,
 } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS, SNAPSHOT_STAGE_KEY } from "@/lib/clarity/snapshotAssessment";
+import { getMeaningReading, type MeaningReadings } from "@/lib/clarity/meaningReading";
 
 export const NOT_EXPLORED = "Not explored yet";
 
@@ -53,7 +54,7 @@ export interface DiscoveryCard {
   tag?: string; // a short label for the card, such as the style or pair it belongs to
 }
 
-// Slot for the per-stage meaning reading. It stays empty until that feature is approved.
+// Per-section reading slot. Unused: the meaning reading is shown through DiscoveryMap.meaning.
 export interface MeaningReading {
   headline: string;
   quotes: string[];
@@ -76,6 +77,7 @@ export interface DiscoveryMap {
   recheck: boolean; // Balanced was saved alongside a tendency (older answers): ask to re-check
   light: TemperamentPart[]; // tendencies not picked: a light touch, not measured
   headlines: string[]; // short lines for the top of the map
+  meaning: MeaningReadings | null; // the meaning reading, once Self, Situation and Strategy are complete
   sections: DiscoverySection[];
 }
 
@@ -297,6 +299,7 @@ export function buildDiscoveryMap(state: ClarityState): DiscoveryMap {
     recheck: temperament.recheck,
     light: temperament.light,
     headlines: [temperamentLine(temperament), styleLine(ranking), patternLine(state)],
+    meaning: getMeaningReading(state),
     sections,
   };
 }
