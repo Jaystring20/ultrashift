@@ -8,10 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Printer } from "lucide-react";
 import { checkAdmin } from "@/lib/clarity/admin";
 import { loadParticipant, loadParticipantState, type ParticipantRecord } from "@/lib/clarity/participant";
-import { JOURNEY_GROUPS, stageTitle } from "@/lib/clarity/journey";
+import { JOURNEY_GROUPS, groupProgress, stageTitle } from "@/lib/clarity/journey";
 import { findStage, STAGES } from "@/lib/clarity/stages";
 import { MOMENTUM_EXERCISES, momentumFieldKey } from "@/lib/clarity/momentumWorksheet";
 import { latestValue, type ClarityState } from "@/lib/clarity/store";
+import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
+import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
 
 type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
 
@@ -46,6 +48,17 @@ function display(value: string | boolean | undefined): { text: string; empty: bo
   const trimmed = value.trim();
   if (!trimmed) return { text: "Not answered", empty: true };
   return { text: trimmed, empty: false };
+}
+
+function SummaryTile({ label, value }: { label: string; value: string }) {
+  return (
+    <Card>
+      <CardContent className="p-5">
+        <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+        <dd className="mt-1 text-lg font-semibold">{value}</dd>
+      </CardContent>
+    </Card>
+  );
 }
 
 function StageAnswers({ state, stageKey }: { state: ClarityState; stageKey: string }) {
@@ -153,21 +166,30 @@ export default function ClarityParticipant() {
   const doneCount = STAGES.filter((s) => state.completed[s.key]).length;
   const hasAccount = Boolean(participant.user_id);
 
+  const groupStates = groupProgress(state);
+  const currentPart = groupStates.find((g) => g.status !== "complete")?.group.label ?? "All parts complete";
+
   return shell(
     <>
       <header className="flex flex-wrap items-start justify-between gap-4 print:block">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-primary mb-2">Participant responses</p>
           <h1 className="mb-2">{participant.full_name || participant.email}</h1>
-          <p className="text-muted-foreground">
-            {participant.email} · {doneCount} of {STAGES.length} stages complete ·{" "}
-            {participant.payment_status === "confirmed" ? "Paid" : "Awaiting payment"}
-          </p>
+          <p className="text-muted-foreground">{participant.email}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => window.print()} className="print:hidden">
           <Printer className="h-4 w-4 mr-1" /> Print
         </Button>
       </header>
+
+      <dl className="grid gap-4 sm:grid-cols-3" aria-label="Summary">
+        <SummaryTile label="Stages complete" value={`${doneCount} of ${STAGES.length}`} />
+        <SummaryTile label="Current part" value={currentPart} />
+        <SummaryTile
+          label="Payment"
+          value={participant.payment_status === "confirmed" ? "Confirmed" : "Awaiting confirmation"}
+        />
+      </dl>
 
       {!hasAccount && (
         <Card>
@@ -177,17 +199,44 @@ export default function ClarityParticipant() {
         </Card>
       )}
 
-      {hasAccount &&
-        JOURNEY_GROUPS.map((group) => (
-          <section key={group.key} aria-labelledby={`admin-${group.key}`} className="space-y-6">
-            <h2 id={`admin-${group.key}`} className="text-xl border-b pb-2">
-              {group.label}
-            </h2>
-            {group.stageKeys.map((key) => (
-              <StageAnswers key={key} state={state} stageKey={key} />
-            ))}
-          </section>
-        ))}
+      {hasAccount && selfLensComplete(state) && (
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <div>
+              <h2 className="text-xl">Discovery map</h2>
+              <p className="text-sm text-muted-foreground">
+                Built from the participant's own Self answers. Read it with them in the one-on-one.
+              </p>
+            </div>
+            <DiscoveryMap map={buildDiscoveryMap(state)} />
+          </CardContent>
+        </Card>
+      )}
+
+      {hasAccount && (
+        <div className="grid gap-6">
+          {JOURNEY_GROUPS.map((group) => {
+            const gp = groupStates.find((g) => g.group.key === group.key);
+            return (
+              <Card key={group.key} aria-labelledby={`admin-${group.key}`}>
+                <CardContent className="p-6 space-y-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 id={`admin-${group.key}`} className="text-xl">
+                      {group.label}
+                    </h2>
+                    <Badge variant="outline">
+                      {gp ? `${gp.done} of ${gp.total} complete` : ""}
+                    </Badge>
+                  </div>
+                  {group.stageKeys.map((key) => (
+                    <StageAnswers key={key} state={state} stageKey={key} />
+                  ))}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </>,
   );
 }

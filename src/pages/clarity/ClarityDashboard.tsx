@@ -52,6 +52,17 @@ function PaymentPanel({ payment }: { payment: MyPayment }) {
   );
 }
 
+function SummaryTile({ label, value }: { label: string; value: string }) {
+  return (
+    <Card>
+      <CardContent className="p-5">
+        <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
+        <dd className="mt-1 text-lg font-semibold">{value}</dd>
+      </CardContent>
+    </Card>
+  );
+}
+
 const STATUS_LABEL = {
   complete: "Complete",
   "in-progress": "In progress",
@@ -245,6 +256,20 @@ export default function ClarityDashboard() {
               </Button>
             </div>
           </header>
+
+          {state?.cohortId && (
+            <dl className="grid gap-4 sm:grid-cols-3" aria-label="Summary">
+              <SummaryTile label="Stages complete" value={`${totalDone} of ${STAGES.length}`} />
+              <SummaryTile
+                label="Current part"
+                value={current ? current.group.label : "All parts complete"}
+              />
+              <SummaryTile
+                label="Payment"
+                value={paid ? "Confirmed" : payment ? "Awaiting confirmation" : "Not set up"}
+              />
+            </dl>
+          )}
 
           {status === "error" && (
             <Card className="border-destructive">
