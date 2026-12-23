@@ -5,49 +5,69 @@ import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, ChevronDown, Printer } from "lucide-react";
 import { checkAdmin } from "@/lib/clarity/admin";
 import { loadParticipant, loadParticipantState, type ParticipantRecord } from "@/lib/clarity/participant";
 import { JOURNEY_GROUPS, groupProgress, stageTitle } from "@/lib/clarity/journey";
-import { findStage, STAGES } from "@/lib/clarity/stages";
-import { MOMENTUM_EXERCISES, momentumFieldKey } from "@/lib/clarity/momentumWorksheet";
-import { latestValue, type ClarityState } from "@/lib/clarity/store";
+import { STAGES } from "@/lib/clarity/stages";
 import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
 import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
+import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
+import type { ClarityState } from "@/lib/clarity/store";
 
 type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
 
-interface Row {
-  key: string;
-  label: string;
+function AnswerRow({ row }: { row: FacilitatorRow }) {
+  return (
+    <div className="grid gap-1 p-4 sm:grid-cols-3 sm:gap-4">
+      <dt className="text-sm font-medium text-muted-foreground">{row.label}</dt>
+      <dd className="sm:col-span-2 space-y-1 text-sm">
+        <span className={`whitespace-pre-wrap ${row.answer ? "" : "italic text-muted-foreground"}`}>
+          {row.answer ?? "Not answered"}
+        </span>
+        {row.note && (
+          <span className="block whitespace-pre-wrap rounded bg-muted/60 p-2 text-muted-foreground">
+            In their words: {row.note}
+          </span>
+        )}
+      </dd>
+    </div>
+  );
 }
 
-// The questions a stage asks, in the order the participant sees them.
-function questionsFor(stageKey: string): Row[] {
-  if (stageKey === "momentum") {
-    return MOMENTUM_EXERCISES.flatMap((ex) =>
-      ex.fields.map((f) => ({ key: momentumFieldKey(ex.id, f.key), label: `${ex.title}: ${f.label}` })),
-    );
-  }
-  return (findStage(stageKey)?.fields ?? []).map((f) => ({ key: f.key, label: f.label }));
-}
+// Each stage is a collapsible block on screen. Printing always shows every answer.
+function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; stageKey: string; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const rows = rowsForStage(state, stageKey);
+  const answered = rows.filter((r) => r.answer).length;
+  const completedAt = state.completed[stageKey];
 
-// Answers saved under a stage that no question above names (for example guided answers).
-function extraKeys(state: ClarityState, stageKey: string, known: Set<string>): Row[] {
-  const prefix = `${stageKey}.`;
-  return Object.keys(state.entries)
-    .filter((k) => k.startsWith(prefix) && !known.has(k.slice(prefix.length)))
-    .map((k) => k.slice(prefix.length))
-    .sort()
-    .map((key) => ({ key, label: key.replace(/_/g, " ") }));
-}
-
-function display(value: string | boolean | undefined): { text: string; empty: boolean } {
-  if (value === undefined) return { text: "Not answered", empty: true };
-  if (typeof value === "boolean") return { text: value ? "Yes" : "No", empty: false };
-  const trimmed = value.trim();
-  if (!trimmed) return { text: "Not answered", empty: true };
-  return { text: trimmed, empty: false };
+  return (
+    <div className="rounded-md border">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 p-4 text-left print:cursor-default"
+      >
+        <span className="space-y-1">
+          <span className="block font-semibold">{stageTitle(stageKey)}</span>
+          <span className="block text-xs text-muted-foreground">
+            {answered} of {rows.length} answered
+            {completedAt ? ` · completed ${new Date(completedAt).toLocaleDateString("en-NG")}` : " · not completed"}
+          </span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform print:hidden ${open ? "rotate-180" : ""}`} />
+      </button>
+      <dl className={`divide-y border-t ${open ? "" : "hidden"} print:block`}>
+        {rows.length === 0 ? (
+          <p className="p-4 text-sm text-muted-foreground">No questions for this stage.</p>
+        ) : (
+          rows.map((row, i) => <AnswerRow key={`${row.label}-${i}`} row={row} />)
+        )}
+      </dl>
+    </div>
+  );
 }
 
 function SummaryTile({ label, value }: { label: string; value: string }) {
@@ -58,47 +78,6 @@ function SummaryTile({ label, value }: { label: string; value: string }) {
         <dd className="mt-1 text-lg font-semibold">{value}</dd>
       </CardContent>
     </Card>
-  );
-}
-
-function StageAnswers({ state, stageKey }: { state: ClarityState; stageKey: string }) {
-  const questions = questionsFor(stageKey);
-  const known = new Set(questions.map((q) => q.key));
-  const rows = [...questions, ...extraKeys(state, stageKey, known)];
-  const completedAt = state.completed[stageKey];
-
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-semibold">{stageTitle(stageKey)}</h3>
-        {completedAt ? (
-          <Badge variant="secondary">
-            Completed {new Date(completedAt).toLocaleDateString("en-NG")}
-          </Badge>
-        ) : (
-          <Badge variant="outline">Not completed</Badge>
-        )}
-      </div>
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No answers saved for this stage.</p>
-      ) : (
-        <dl className="divide-y rounded-md border">
-          {rows.map((row) => {
-            const value = display(latestValue(state, stageKey, row.key));
-            return (
-              <div key={row.key} className="grid gap-1 p-4 sm:grid-cols-3 sm:gap-4">
-                <dt className="text-sm font-medium text-muted-foreground">{row.label}</dt>
-                <dd
-                  className={`sm:col-span-2 whitespace-pre-wrap text-sm ${value.empty ? "italic text-muted-foreground" : ""}`}
-                >
-                  {value.text}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      )}
-    </div>
   );
 }
 
@@ -147,7 +126,7 @@ export default function ClarityParticipant() {
       </Helmet>
       <section className="section-padding">
         <div className="container-narrow space-y-8">
-          <Button asChild variant="ghost" size="sm" className="px-0">
+          <Button asChild variant="ghost" size="sm" className="px-0 print:hidden">
             <Link to="/clarity-lab/admin">
               <ArrowLeft className="h-4 w-4 mr-1" /> Back to admin
             </Link>
@@ -163,22 +142,22 @@ export default function ClarityParticipant() {
   if (phase === "error") return shell(<p className="text-destructive">{error}</p>);
   if (!participant || !state) return null;
 
+  const groups = groupProgress(state);
   const doneCount = STAGES.filter((s) => state.completed[s.key]).length;
+  const currentPart = groups.find((g) => g.status !== "complete")?.group.label ?? "All parts complete";
   const hasAccount = Boolean(participant.user_id);
-
-  const groupStates = groupProgress(state);
-  const currentPart = groupStates.find((g) => g.status !== "complete")?.group.label ?? "All parts complete";
+  const highlights = highlightRows(state);
 
   return shell(
     <>
-      <header className="flex flex-wrap items-start justify-between gap-4 print:block">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm font-semibold uppercase tracking-wide text-primary mb-2">Participant responses</p>
           <h1 className="mb-2">{participant.full_name || participant.email}</h1>
           <p className="text-muted-foreground">{participant.email}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => window.print()} className="print:hidden">
-          <Printer className="h-4 w-4 mr-1" /> Print
+          <Printer className="h-4 w-4 mr-1" /> Print full responses
         </Button>
       </header>
 
@@ -199,14 +178,35 @@ export default function ClarityParticipant() {
         </Card>
       )}
 
-      {hasAccount && selfLensComplete(state) && (
+      {hasAccount && (
         <Card>
           <CardContent className="p-6 space-y-4">
             <div>
-              <h2 className="text-xl">Discovery map</h2>
+              <h2 className="text-xl">For the one-on-one</h2>
               <p className="text-sm text-muted-foreground">
-                Built from the participant's own Self answers. Read it with them in the one-on-one.
+                The answers to read first. The full set is below.
               </p>
+            </div>
+            <dl className="divide-y rounded-md border">
+              {highlights.map((row, i) => (
+                <AnswerRow key={`${row.label}-${i}`} row={row} />
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+      )}
+
+      {hasAccount && selfLensComplete(state) && (
+        <Card>
+          <CardContent className="p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl">Discovery map</h2>
+                <p className="text-sm text-muted-foreground">
+                  Built from the participant's own Self answers. Read it with them in the one-on-one.
+                </p>
+              </div>
+              <Badge variant="secondary">Self complete</Badge>
             </div>
             <DiscoveryMap map={buildDiscoveryMap(state)} />
           </CardContent>
@@ -214,28 +214,27 @@ export default function ClarityParticipant() {
       )}
 
       {hasAccount && (
-        <div className="grid gap-6">
+        <section aria-labelledby="all-answers" className="space-y-6">
+          <h2 id="all-answers" className="text-xl">All answers</h2>
           {JOURNEY_GROUPS.map((group) => {
-            const gp = groupStates.find((g) => g.group.key === group.key);
+            const gp = groups.find((g) => g.group.key === group.key);
             return (
               <Card key={group.key} aria-labelledby={`admin-${group.key}`}>
-                <CardContent className="p-6 space-y-6">
+                <CardContent className="p-6 space-y-4">
                   <div className="flex items-center justify-between gap-3">
-                    <h2 id={`admin-${group.key}`} className="text-xl">
+                    <h3 id={`admin-${group.key}`} className="text-lg font-semibold">
                       {group.label}
-                    </h2>
-                    <Badge variant="outline">
-                      {gp ? `${gp.done} of ${gp.total} complete` : ""}
-                    </Badge>
+                    </h3>
+                    <Badge variant="outline">{gp ? `${gp.done} of ${gp.total} complete` : ""}</Badge>
                   </div>
                   {group.stageKeys.map((key) => (
-                    <StageAnswers key={key} state={state} stageKey={key} />
+                    <StageBlock key={key} state={state} stageKey={key} defaultOpen={false} />
                   ))}
                 </CardContent>
               </Card>
             );
           })}
-        </div>
+        </section>
       )}
     </>,
   );

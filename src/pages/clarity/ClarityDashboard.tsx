@@ -24,6 +24,7 @@ import {
   type GroupProgress,
 } from "@/lib/clarity/journey";
 import { supabase } from "@/lib/supabase";
+import { selfLensComplete } from "@/lib/clarity/discoveryMap";
 
 const naira = (n: number | null | undefined) =>
   n == null ? "—" : `₦${Number(n).toLocaleString("en-NG")}`;
@@ -269,6 +270,22 @@ export default function ClarityDashboard() {
                 value={paid ? "Confirmed" : payment ? "Awaiting confirmation" : "Not set up"}
               />
             </dl>
+          )}
+
+          {state?.cohortId && selfLensComplete(state) && (
+            <Card className="border-primary/40">
+              <CardContent className="p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="font-semibold">Your discovery map is ready</p>
+                  <p className="text-sm text-muted-foreground">
+                    A picture built from your Self answers. Use it to prepare for your one-on-one.
+                  </p>
+                </div>
+                <Button asChild className="min-h-[44px] shrink-0">
+                  <Link to="/clarity-lab/dashboard/map">Open my discovery map</Link>
+                </Button>
+              </CardContent>
+            </Card>
           )}
 
           {status === "error" && (
