@@ -8,6 +8,7 @@ import {
   ItemAnswer,
   NOT_SURE,
   SKIPPED,
+  WRITTEN,
   appendChip,
   isAnswered,
   standOut,
@@ -139,8 +140,17 @@ export default function AssessmentFlow({
     setStep((s) => s - 1);
   };
 
+  // Open prompts (no options) move on once the person has written something.
+  const isOpenItem = (item: AssessmentItem | null) => item !== null && item.options.length === 0;
+
   const goNext = async () => {
-    if (!current || !isAnswered(currentAnswer?.answer)) return;
+    if (!current) return;
+    if (isOpenItem(current)) {
+      if (!currentAnswer || currentAnswer.note.trim() === "") return;
+      if (currentAnswer.answer !== WRITTEN && !(await choose(WRITTEN))) return;
+    } else if (!isAnswered(currentAnswer?.answer)) {
+      return;
+    }
     if (!(await flush())) return;
     setStep((s) => s + 1);
   };
@@ -290,8 +300,9 @@ export default function AssessmentFlow({
   // Question screen
   if (!current) return null;
   const selected = currentAnswer?.answer;
-  const canNext = isAnswered(selected);
   const note = currentAnswer?.note ?? "";
+  const openItem = isOpenItem(current);
+  const canNext = openItem ? note.trim() !== "" : isAnswered(selected);
   const selectedIndex = current ? current.options.findIndex((o) => o.key === selected) : -1;
 
   return (
@@ -316,6 +327,7 @@ export default function AssessmentFlow({
       )}
       {!current.help && <div className="mb-6" />}
 
+      {!openItem && (
       <div
         role="radiogroup"
         aria-label={current.question}
@@ -348,10 +360,11 @@ export default function AssessmentFlow({
           );
         })}
       </div>
+      )}
 
       <div className="rounded-2xl border bg-card p-5 mb-8">
         <label htmlFor={`${current.id}-note`} className="block text-sm font-medium mb-1">
-          Finish the sentence, if it helps
+          {openItem ? "Write in your own words" : "Finish the sentence, if it helps"}
         </label>
         <p className="text-sm text-muted-foreground mb-3">
           {current.prompt.starter}
@@ -411,7 +424,9 @@ export default function AssessmentFlow({
 
       <div role="status" className="mt-4 min-h-[1.25rem] text-sm text-muted-foreground">
         {!canNext
-          ? "Pick the one closest to you, or use Skip or Not sure."
+          ? openItem
+            ? "Write a few words, or use Skip or Not sure."
+            : "Pick the one closest to you, or use Skip or Not sure."
           : saveLine}
       </div>
     </div>
