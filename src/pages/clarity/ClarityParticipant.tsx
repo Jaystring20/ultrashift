@@ -22,12 +22,18 @@ import { readInsightFit, readInsightMissing } from "@/lib/clarity/momentumInsigh
 
 type Phase = "loading" | "signed-out" | "forbidden" | "missing" | "ready" | "error";
 
+// Skipped and Not sure are shown as what the person chose. "Not answered" is italic, so the two stay distinct.
 function AnswerRow({ row }: { row: FacilitatorRow }) {
+  const passedOn = row.status === "skipped" || row.status === "not_sure";
   return (
     <div className="grid gap-1 p-4 sm:grid-cols-3 sm:gap-4">
       <dt className="text-sm font-medium text-muted-foreground">{row.label}</dt>
       <dd className="sm:col-span-2 space-y-1 text-sm">
-        <span className={`whitespace-pre-wrap ${row.answer ? "" : "italic text-muted-foreground"}`}>
+        <span
+          className={`whitespace-pre-wrap ${
+            row.answer && !passedOn ? "" : row.answer ? "text-muted-foreground" : "italic text-muted-foreground"
+          }`}
+        >
           {row.answer ?? "Not answered"}
         </span>
         {row.note && (
@@ -44,7 +50,11 @@ function AnswerRow({ row }: { row: FacilitatorRow }) {
 function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; stageKey: string; defaultOpen: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   const rows = rowsForStage(state, stageKey);
-  const answered = rows.filter((r) => r.answer).length;
+  // Only the questions the person is asked now are counted. Older worksheet answers are listed below them.
+  const asked = rows.filter((r) => r.asked);
+  const earlier = rows.filter((r) => !r.asked);
+  const answered = asked.filter((r) => r.status === "answered").length;
+  const passedOn = asked.filter((r) => r.status === "skipped" || r.status === "not_sure").length;
   const completedAt = state.completed[stageKey];
 
   return (
@@ -58,7 +68,8 @@ function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; sta
         <span className="space-y-1">
           <span className="block font-semibold">{stageTitle(stageKey)}</span>
           <span className="block text-xs text-muted-foreground">
-            {answered} of {rows.length} answered
+            {answered} of {asked.length} answered
+            {passedOn > 0 ? ` · ${passedOn} skipped or not sure` : ""}
             {completedAt ? ` · completed ${new Date(completedAt).toLocaleDateString("en-NG")}` : " · not completed"}
           </span>
         </span>
@@ -68,7 +79,22 @@ function StageBlock({ state, stageKey, defaultOpen }: { state: ClarityState; sta
         {rows.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">No questions for this stage.</p>
         ) : (
-          rows.map((row, i) => <AnswerRow key={`${row.label}-${i}`} row={row} />)
+          <>
+            {asked.map((row, i) => (
+              <AnswerRow key={`${row.label}-${i}`} row={row} />
+            ))}
+            {earlier.length > 0 && (
+              <div className="p-4 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Earlier worksheet answers
+                </p>
+                <p className="text-xs text-muted-foreground">Not counted above. Shown because they hold an answer.</p>
+              </div>
+            )}
+            {earlier.map((row, i) => (
+              <AnswerRow key={`earlier-${row.label}-${i}`} row={row} />
+            ))}
+          </>
         )}
       </dl>
     </div>

@@ -21,11 +21,19 @@ export const GUIDED_ITEMS_BY_STAGE: Record<string, AssessmentItem[]> = {
   strategy: STRATEGY_ITEMS,
 };
 
+// answered: a real choice or written words. skipped / not_sure: the person passed on it.
+// unanswered: nothing saved yet.
+export type RowStatus = "answered" | "skipped" | "not_sure" | "unanswered";
+
 export interface FacilitatorRow {
   label: string;
   answer: string | null; // null means not answered
   note: string | null;
   kind: "guided" | "written" | "other";
+  status: RowStatus;
+  // true for the questions the participant is asked now (these are counted).
+  // false for older worksheet fields, which are shown only when they hold an answer.
+  asked: boolean;
 }
 
 const SPECIAL: Record<string, string> = {
@@ -49,23 +57,44 @@ function guidedRow(state: ClarityState, stageKey: string, item: AssessmentItem):
   const first = text(latestValue(state, stageKey, `${item.id}_answer`));
   const second = text(latestValue(state, stageKey, `${item.id}_answer2`));
   const note = text(latestValue(state, stageKey, `${item.id}_note`));
-  const picks = [first, second].filter((v): v is string => Boolean(v)).map((v) => labelFor(item, v));
-  const answer = picks.length ? picks.join(" + ") : null;
-  return { label: item.question, answer, note, kind: "guided" };
+  const label = item.question;
+  const picks = [first, second]
+    .filter((v): v is string => Boolean(v) && v !== SKIPPED && v !== NOT_SURE)
+    .map((v) => labelFor(item, v));
+  if (picks.length) {
+    return { label, answer: picks.join(" + "), note, kind: "guided", status: "answered", asked: true };
+  }
+  if (first === SKIPPED) return { label, answer: SPECIAL[SKIPPED], note, kind: "guided", status: "skipped", asked: true };
+  if (first === NOT_SURE) return { label, answer: SPECIAL[NOT_SURE], note, kind: "guided", status: "not_sure", asked: true };
+  if (first === WRITTEN) return { label, answer: SPECIAL[WRITTEN], note, kind: "guided", status: "answered", asked: true };
+  return { label, answer: null, note, kind: "guided", status: "unanswered", asked: true };
 }
 
 // Older free-text worksheet fields (for example "pattern" or "gap").
-function writtenRows(state: ClarityState, stageKey: string, handled: Set<string>): FacilitatorRow[] {
+// currentForm: the stage has no guided questions, so its form fields are what is asked now.
+function writtenRows(
+  state: ClarityState,
+  stageKey: string,
+  handled: Set<string>,
+  currentForm: boolean,
+): FacilitatorRow[] {
   const stage = findStage(stageKey);
   if (!stage) return [];
-  return stage.fields
+  const rows = stage.fields
     .filter((f) => !handled.has(f.key))
-    .map((f) => ({
-      label: f.label,
-      answer: text(latestValue(state, stageKey, f.key)),
-      note: null,
-      kind: "written" as const,
-    }));
+    .map((f) => {
+      const answer = text(latestValue(state, stageKey, f.key));
+      return {
+        label: f.label,
+        answer,
+        note: null,
+        kind: "written" as const,
+        status: answer ? ("answered" as const) : ("unanswered" as const),
+        asked: currentForm,
+      };
+    });
+  // Older fields appear only when they hold an answer.
+  return currentForm ? rows : rows.filter((r) => r.answer !== null);
 }
 
 // Every saved key under a stage that the rows above did not cover, shown under its raw name.
@@ -80,7 +109,10 @@ function leftoverRows(state: ClarityState, stageKey: string, covered: Set<string
       answer: text(latestValue(state, stageKey, key)),
       note: null,
       kind: "other" as const,
-    }));
+      status: "answered" as const,
+      asked: false,
+    }))
+    .filter((r) => r.answer !== null);
 }
 
 export function rowsForStage(state: ClarityState, stageKey: string): FacilitatorRow[] {
@@ -88,11 +120,14 @@ export function rowsForStage(state: ClarityState, stageKey: string): Facilitator
     return MOMENTUM_EXERCISES.flatMap((ex) =>
       ex.fields.map((f) => {
         const key = momentumFieldKey(ex.id, f.key);
+        const answer = text(latestValue(state, stageKey, key));
         return {
           label: `${ex.title}: ${f.label}`,
-          answer: text(latestValue(state, stageKey, key)),
+          answer,
           note: null,
           kind: "written" as const,
+          status: answer ? ("answered" as const) : ("unanswered" as const),
+          asked: true,
         };
       }),
     );
@@ -106,7 +141,7 @@ export function rowsForStage(state: ClarityState, stageKey: string): Facilitator
     covered.add(`${item.id}_answer2`);
     covered.add(`${item.id}_note`);
   }
-  const written = writtenRows(state, stageKey, covered);
+  const written = writtenRows(state, stageKey, covered, items.length === 0);
   for (const f of findStage(stageKey)?.fields ?? []) covered.add(f.key);
   const rest = leftoverRows(state, stageKey, covered);
   return [...guided, ...written, ...rest];
@@ -126,7 +161,15 @@ export const HIGHLIGHTS: { stageKey: string; key: string }[] = [
 export function highlightRows(state: ClarityState): FacilitatorRow[] {
   return HIGHLIGHTS.flatMap(({ stageKey, key }) => {
     if (stageKey === "welcome") {
-      return [{ label: "What they want clarity about", answer: text(latestValue(state, "welcome", "clarity_focus")), note: null, kind: "written" as const }];
+      const answer = text(latestValue(state, "welcome", "clarity_focus"));
+      return [{
+        label: "What they want clarity about",
+        answer,
+        note: null,
+        kind: "written" as const,
+        status: answer ? ("answered" as const) : ("unanswered" as const),
+        asked: true,
+      }];
     }
     const item = (GUIDED_ITEMS_BY_STAGE[stageKey] ?? []).find((i) => i.id === key);
     return item ? [guidedRow(state, stageKey, item)] : [];
