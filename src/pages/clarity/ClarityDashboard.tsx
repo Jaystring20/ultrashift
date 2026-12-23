@@ -13,6 +13,7 @@ import { JourneyLenses } from "@/components/clarity/JourneyLenses";
 import { exportLensPdf } from "@/lib/clarity/exportPdf";
 import { ClarityBottomNav } from "@/components/clarity/ClarityBottomNav";
 import { isStageUnlocked } from "@/lib/clarity/store";
+import { selfLensComplete } from "@/lib/clarity/discoveryMap";
 import { checkAdmin } from "@/lib/clarity/admin";
 import { loadEarnedBadges, type EarnedBadge } from "@/lib/clarity/badges";
 import { useClarityState } from "@/lib/clarity/useClarityState";
@@ -155,6 +156,28 @@ export default function ClarityDashboard() {
                 completed={state.completed}
                 onExport={(lensKey) => exportLensPdf(state, lensKey)}
               />
+
+              <Card className="mb-10">
+                <CardContent className="p-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1">My discovery map</p>
+                    <p className="text-sm text-muted-foreground">
+                      {selfLensComplete(state)
+                        ? "A picture of your temperament and what you noticed, built from your own answers."
+                        : "Unlocks when the Self lens is complete."}
+                    </p>
+                  </div>
+                  {selfLensComplete(state) ? (
+                    <Button asChild variant="outline" className="min-h-[44px]">
+                      <Link to="/clarity-lab/dashboard/map">Open my map</Link>
+                    </Button>
+                  ) : (
+                    <Badge variant="outline">
+                      <Lock className="h-4 w-4 mr-1" /> Locked
+                    </Badge>
+                  )}
+                </CardContent>
+              </Card>
 
               {badges.length > 0 && (
                 <div id="badges" className="flex flex-wrap gap-2 mb-10" aria-label="Your badges">

@@ -24,6 +24,7 @@ import {
 } from "@/lib/clarity/assessment";
 import { PERSONALITY_ITEMS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS, SNAPSHOT_STAGE_KEY } from "@/lib/clarity/snapshotAssessment";
+import { NOT_EXPLORED, buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
 
 const MARGIN = 18;
 const LINE = 6;
@@ -139,6 +140,30 @@ export function buildLensPdf(state: ClarityState, lensKey: string, now: Date = n
       }
     }
     y += 4;
+  }
+
+  // The discovery map joins the Self PDF once the whole Self lens is complete.
+  if (lens.key === "self" && selfLensComplete(state)) {
+    const map = buildDiscoveryMap(state);
+    ensureSpace(LINE * 3);
+    write("My discovery map", { size: 14, bold: true, gap: 1 });
+    const temperament = map.balanced
+      ? "Balanced: no one tendency stands out more than the others."
+      : map.dominant
+        ? `Most natural: ${map.dominant.label}.${map.secondary ? ` A second tendency also shows up: ${map.secondary.label}.` : ""}`
+        : NOT_EXPLORED;
+    write(temperament, { size: 11, gap: 3 });
+    for (const section of map.sections) {
+      write(section.title, { size: 11, bold: true, gap: 1 });
+      for (const c of section.cards) {
+        write(c.title, { size: 10, bold: true });
+        const parts = c.explored
+          ? [c.choice, c.note ? `In my own words: ${c.note}` : null].filter(Boolean).join(" · ")
+          : NOT_EXPLORED;
+        write(parts, { size: 11, gap: 2 });
+      }
+      y += 3;
+    }
   }
 
   return doc;
