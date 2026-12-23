@@ -18,9 +18,13 @@ import {
   NOT_SURE,
   SKIPPED,
   WRITTEN,
+  answer2Field,
   answerField,
+  joinPickLabels,
   noteField,
+  picksOf,
   type AssessmentItem,
+  type ItemAnswer,
 } from "@/lib/clarity/assessment";
 import { PERSONALITY_ITEMS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS, SNAPSHOT_STAGE_KEY } from "@/lib/clarity/snapshotAssessment";
@@ -61,14 +65,19 @@ function fieldText(field: FieldDef, value: string | boolean | undefined): string
   return text || "Not answered yet";
 }
 
-// What the person picked for one guided item, in words.
-function choiceText(item: AssessmentItem, answer: string | boolean | undefined): string {
+// What the person picked for one guided item, in words. Two-pick items show both picks.
+function choiceText(item: AssessmentItem, answer: string | boolean | undefined, answer2?: string | boolean): string {
   if (typeof answer !== "string" || answer === "") return "Not answered yet";
   if (answer === SKIPPED) return "Skipped";
   if (answer === NOT_SURE) return "Not sure";
   if (answer === WRITTEN) return "Written in own words";
-  const option = item.options.find((o) => o.key === answer);
-  return option ? option.label : "Not answered yet";
+  const stored: ItemAnswer = {
+    answer,
+    answer2: typeof answer2 === "string" ? answer2 : undefined,
+    note: "",
+  };
+  const keys = picksOf(item, stored);
+  return keys.length > 0 ? joinPickLabels(item, keys) : "Not answered yet";
 }
 
 // Returns the file name the PDF should be saved as, e.g. self-2026-12-20.pdf.
@@ -127,9 +136,10 @@ export function buildLensPdf(state: ClarityState, lensKey: string, now: Date = n
     if (guided && hasGuidedAnswers) {
       for (const item of guided) {
         const answer = latestValue(state, stageKey, answerField(item.id));
+        const answer2 = latestValue(state, stageKey, answer2Field(item.id));
         const note = latestValue(state, stageKey, noteField(item.id));
         write(item.question, { size: 10, bold: true });
-        write(`Choice: ${choiceText(item, answer)}`, { size: 11 });
+        write(`Choice: ${choiceText(item, answer, answer2)}`, { size: 11 });
         if (typeof note === "string" && note.trim() !== "") {
           write(`In own words: ${note.trim()}`, { size: 11 });
         }

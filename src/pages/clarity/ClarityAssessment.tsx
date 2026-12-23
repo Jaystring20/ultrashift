@@ -9,6 +9,8 @@ import {
   ASSESSMENT_STAGE_KEY,
   AssessmentItem,
   Answers,
+  AnswerPatch,
+  answer2Field,
   answerField,
   noteField,
 } from "@/lib/clarity/assessment";
@@ -28,9 +30,11 @@ function initialAnswers(state: ClarityState, stageKey: string, items: Assessment
   const out: Answers = {};
   for (const item of items) {
     const answer = latestValue(state, stageKey, answerField(item.id));
+    const answer2 = latestValue(state, stageKey, answer2Field(item.id));
     const note = latestValue(state, stageKey, noteField(item.id));
     out[item.id] = {
       answer: typeof answer === "string" && answer !== "" ? answer : undefined,
+      answer2: typeof answer2 === "string" && answer2 !== "" ? answer2 : undefined,
       note: typeof note === "string" ? note : "",
     };
   }
@@ -65,12 +69,17 @@ export default function ClarityAssessment({
     return run;
   };
 
-  const onSave = (itemId: string, patch: { answer?: string; note?: string }) =>
+  const onSave = (itemId: string, patch: AnswerPatch) =>
     enqueue(async () => {
       const fresh = await loadClarityState();
       if (!fresh || !fresh.cohortId) throw new Error("Not enrolled in a cohort");
       const values: Record<string, string> = {};
       if (patch.answer !== undefined) values[answerField(itemId)] = patch.answer;
+      if (patch.answer2 !== undefined) {
+        // The second pick is written only when there is one, or when a previous one must be cleared.
+        const previous = latestValue(fresh, stageKey, answer2Field(itemId));
+        if (patch.answer2 !== "" || previous !== undefined) values[answer2Field(itemId)] = patch.answer2;
+      }
       if (patch.note !== undefined) {
         const note = patch.note.trim();
         const previous = latestValue(fresh, stageKey, noteField(itemId));

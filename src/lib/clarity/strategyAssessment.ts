@@ -74,13 +74,14 @@ export const STRATEGY_ITEMS: AssessmentItem[] = [
   {
     id: "g5",
     question: "Who will review your progress with you?",
-    help: "Name a reviewer and a review date in your note. Pick the type of reviewer here.",
+    help: "Name a reviewer and a review date in your note. Pick up to two types of reviewer here.",
     options: [
       { key: "partner", label: "A partner or friend", description: "Someone who knows me well." },
       { key: "mentor", label: "A mentor or coach", description: "Someone who has done this before." },
       { key: "facilitator", label: "My facilitator", description: "The lead facilitator for my session." },
       { key: "self", label: "Myself, on a fixed day", description: "A weekly self-review I will keep." },
     ],
+    maxPicks: 2,
     prompt: {
       starter: "I will review it with",
       chips: ["on Friday", "every two weeks", "by the end of the month", "on my calendar"],
