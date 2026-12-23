@@ -8,13 +8,16 @@
 //   so they cannot go stale.
 // - Everything else, including Supabase requests, is left to the network.
 //
-// Bump CACHE when this file changes. Old caches are deleted on activate.
+// Updates: the page registers this file with ?v=<build id>, so each deploy is a new
+// worker with its own cache name. The new worker waits (no skipWaiting on install).
+// The page shows a banner and sends SKIP_WAITING only when a participant taps it.
 
-const CACHE = "clarity-shell-v1";
+const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
+const CACHE = "clarity-shell-" + VERSION;
 const FALLBACK_PAGE = "/clarity-lab/dashboard";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
