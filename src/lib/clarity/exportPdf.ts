@@ -3,7 +3,7 @@
 // The PDF uses the latest saved version of each field, and each answer shows
 // the date it was last saved.
 //
-// Guided assessments (Frame, Personality, Self Snapshot) store their answers as
+// Guided assessments (Frame, Personality, Self Snapshot, Situation, Strategy) store their answers as
 // `${itemId}_answer` and `${itemId}_note` under their own stage keys. Those stages
 // are exported from the item definitions, so each question, the chosen option and
 // the person's own words all appear. Stages without guided answers fall back to
@@ -24,6 +24,8 @@ import {
 } from "@/lib/clarity/assessment";
 import { PERSONALITY_ITEMS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS, SNAPSHOT_STAGE_KEY } from "@/lib/clarity/snapshotAssessment";
+import { SITUATION_ITEMS, SITUATION_STAGE_KEY } from "@/lib/clarity/situationAssessment";
+import { STRATEGY_ITEMS, STRATEGY_STAGE_KEY } from "@/lib/clarity/strategyAssessment";
 
 const MARGIN = 18;
 const LINE = 6;
@@ -33,6 +35,8 @@ const GUIDED_STAGES: Record<string, AssessmentItem[]> = {
   [ASSESSMENT_STAGE_KEY]: ASSESSMENT_ITEMS,
   [PERSONALITY_STAGE_KEY]: PERSONALITY_ITEMS,
   [SNAPSHOT_STAGE_KEY]: SNAPSHOT_ITEMS,
+  [SITUATION_STAGE_KEY]: SITUATION_ITEMS,
+  [STRATEGY_STAGE_KEY]: STRATEGY_ITEMS,
 };
 
 function fmtDate(iso: string): string {
