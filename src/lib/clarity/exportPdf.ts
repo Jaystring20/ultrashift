@@ -2,13 +2,38 @@
 // from the saved data, so it needs no server call and no facilitator access.
 // The PDF uses the latest saved version of each field, and each answer shows
 // the date it was last saved.
+//
+// Guided assessments (Frame, Personality, Self Snapshot) store their answers as
+// `${itemId}_answer` and `${itemId}_note` under their own stage keys. Those stages
+// are exported from the item definitions, so each question, the chosen option and
+// the person's own words all appear. Stages without guided answers fall back to
+// the older textarea fields.
 
 import { jsPDF } from "jspdf";
 import { LENSES, findStage, type FieldDef } from "@/lib/clarity/stages";
 import { latestValue, type ClarityState } from "@/lib/clarity/store";
+import {
+  ASSESSMENT_ITEMS,
+  ASSESSMENT_STAGE_KEY,
+  NOT_SURE,
+  SKIPPED,
+  WRITTEN,
+  answerField,
+  noteField,
+  type AssessmentItem,
+} from "@/lib/clarity/assessment";
+import { PERSONALITY_ITEMS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
+import { SNAPSHOT_ITEMS, SNAPSHOT_STAGE_KEY } from "@/lib/clarity/snapshotAssessment";
 
 const MARGIN = 18;
 const LINE = 6;
+
+// Stage key -> the guided items that write to it.
+const GUIDED_STAGES: Record<string, AssessmentItem[]> = {
+  [ASSESSMENT_STAGE_KEY]: ASSESSMENT_ITEMS,
+  [PERSONALITY_STAGE_KEY]: PERSONALITY_ITEMS,
+  [SNAPSHOT_STAGE_KEY]: SNAPSHOT_ITEMS,
+};
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -32,13 +57,24 @@ function fieldText(field: FieldDef, value: string | boolean | undefined): string
   return text || "Not answered yet";
 }
 
+// What the person picked for one guided item, in words.
+function choiceText(item: AssessmentItem, answer: string | boolean | undefined): string {
+  if (typeof answer !== "string" || answer === "") return "Not answered yet";
+  if (answer === SKIPPED) return "Skipped";
+  if (answer === NOT_SURE) return "Not sure";
+  if (answer === WRITTEN) return "Written in own words";
+  const option = item.options.find((o) => o.key === answer);
+  return option ? option.label : "Not answered yet";
+}
+
 // Returns the file name the PDF should be saved as, e.g. self-2026-12-20.pdf.
 export function worksheetFileName(lensKey: string, today: Date = new Date()): string {
   const d = today.toISOString().slice(0, 10);
   return `${lensKey}-${d}.pdf`;
 }
 
-export function exportLensPdf(state: ClarityState, lensKey: string): void {
+// Builds the PDF document for one lens without saving it, so it can be tested.
+export function buildLensPdf(state: ClarityState, lensKey: string, now: Date = new Date()): jsPDF {
   const lens = LENSES.find((l) => l.key === lensKey);
   if (!lens) throw new Error("Unknown lens");
 
@@ -67,7 +103,7 @@ export function exportLensPdf(state: ClarityState, lensKey: string): void {
 
   write("Ultrashift Clarity Lab", { size: 10, gap: 2 });
   write(`${lens.label} worksheets`, { size: 18, bold: true, gap: 2 });
-  write(`Exported ${fmtDate(new Date().toISOString())}`, { size: 9, gap: 6 });
+  write(`Exported ${fmtDate(now.toISOString())}`, { size: 9, gap: 6 });
 
   for (const stageKey of lens.stageKeys) {
     const stage = findStage(stageKey);
@@ -79,13 +115,36 @@ export function exportLensPdf(state: ClarityState, lensKey: string): void {
     write(stage.title, { size: 14, bold: true, gap: 1 });
     write(`Last saved ${fmtDate(saved)}`, { size: 9, gap: 3 });
 
-    for (const field of stage.fields) {
-      const value = latestValue(state, stageKey, field.key);
-      write(field.label, { size: 10, bold: true });
-      write(fieldText(field, value), { size: 11, gap: 3 });
+    const guided = GUIDED_STAGES[stageKey];
+    const hasGuidedAnswers =
+      guided !== undefined &&
+      guided.some((item) => latestValue(state, stageKey, answerField(item.id)) !== undefined);
+
+    if (guided && hasGuidedAnswers) {
+      for (const item of guided) {
+        const answer = latestValue(state, stageKey, answerField(item.id));
+        const note = latestValue(state, stageKey, noteField(item.id));
+        write(item.question, { size: 10, bold: true });
+        write(`Choice: ${choiceText(item, answer)}`, { size: 11 });
+        if (typeof note === "string" && note.trim() !== "") {
+          write(`In own words: ${note.trim()}`, { size: 11 });
+        }
+        y += 3;
+      }
+    } else {
+      for (const field of stage.fields) {
+        const value = latestValue(state, stageKey, field.key);
+        write(field.label, { size: 10, bold: true });
+        write(fieldText(field, value), { size: 11, gap: 3 });
+      }
     }
     y += 4;
   }
 
-  doc.save(worksheetFileName(lens.key));
+  return doc;
+}
+
+export function exportLensPdf(state: ClarityState, lensKey: string): void {
+  const doc = buildLensPdf(state, lensKey);
+  doc.save(worksheetFileName(lensKey));
 }
