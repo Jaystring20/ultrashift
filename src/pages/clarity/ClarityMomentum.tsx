@@ -9,6 +9,7 @@ import { CARRY_OVER_FROM_SIX_STEP, MOMENTUM_ITEMS } from "@/lib/clarity/momentum
 import { MOMENTUM_PARTS, firstOpenMomentumPart, momentumPartByKey, partItems, partProgress } from "@/lib/clarity/momentumParts";
 import { MOMENTUM_STAGE_KEY } from "@/lib/clarity/momentumWorksheet";
 import { readInsightFit, readInsightMissing } from "@/lib/clarity/momentumInsight";
+import { downloadMomentumOutcomePdf } from "@/lib/clarity/momentumPdf";
 import { latestValue, type ClarityState } from "@/lib/clarity/store";
 import { useClarityState } from "@/lib/clarity/useClarityState";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,11 @@ export function MomentumOverview({ state }: { state: ClarityState }) {
             </p>
           </header>
           <MomentumReadingPanel state={state} />
+          {MOMENTUM_PARTS.some((p) => partProgress(state, p).done > 0) && (
+            <Button variant="outline" className="w-full min-h-[48px]" onClick={() => void downloadMomentumOutcomePdf(state)}>
+              Download my plan (PDF)
+            </Button>
+          )}
           <ol className="space-y-3">
             {MOMENTUM_PARTS.map((part, i) => {
               const p = partProgress(state, part);
