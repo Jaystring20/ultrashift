@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { loadPaymentSettings, naira, type PaymentSettings } from "@/lib/clarity/settings";
+import { ProgrammeCarousel } from "@/components/clarity/ProgrammeCarousel";
 import { loadPublicProgrammes, type PublicProgramme } from "@/lib/clarity/admin";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
@@ -130,13 +130,11 @@ const registrationSchema = z.object({
 });
 
 const ClarityLab = () => {
-  const [payment, setPayment] = useState<PaymentSettings | null>(null);
   const [programmes, setProgrammes] = useState<PublicProgramme[]>([]);
   // Once a programme is published, every register button leads to the programme checkout path.
   const hasProgrammes = programmes.length > 0;
   const registerHref = hasProgrammes ? "/clarity-lab/programmes" : "#register";
   useEffect(() => {
-    loadPaymentSettings().then(setPayment).catch(() => setPayment(null));
     loadPublicProgrammes().then(setProgrammes).catch(() => setProgrammes([]));
   }, []);
   const { toast } = useToast();
@@ -470,9 +468,11 @@ const ClarityLab = () => {
               <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                 Clarity Lab Cohort
               </p>
-              <div className="flex items-baseline justify-center gap-2 mb-6">
-                <span className="text-5xl md:text-6xl font-bold">{naira(payment?.price_ngn)}</span>
-              </div>
+              {hasProgrammes ? (
+                <ProgrammeCarousel programmes={programmes} />
+              ) : (
+                <p className="text-2xl md:text-3xl font-bold mb-6">Registration opens soon</p>
+              )}
               <ul className="text-left space-y-3 mb-8 max-w-md mx-auto">
                 {[
                   "4 weeks of live group coaching",
@@ -540,16 +540,9 @@ const ClarityLab = () => {
 
             <div className="grid lg:grid-cols-3 gap-8">
               {/* Form */}
-              <Card className="lg:col-span-2 border-border/50 shadow-elegant">
+              <Card className="lg:col-span-3 border-border/50 shadow-elegant">
                 <CardContent className="p-8 md:p-10">
-                  {hasProgrammes && (
-                    <div className="mb-8 space-y-3 text-center">
-                      <p>Programmes are open. Choose yours to register, then pay by bank transfer at checkout, where you can enter a discount code.</p>
-                      <Button asChild size="lg">
-                        <a href="/clarity-lab/programmes">Choose a programme</a>
-                      </Button>
-                    </div>
-                  )}
+                  {hasProgrammes && <ProgrammeCarousel programmes={programmes} />}
                   <form onSubmit={handleSubmit} className="space-y-6" hidden={hasProgrammes}>
                     <div className="space-y-2">
                       <Label htmlFor="fullName">Full Name *</Label>
@@ -629,34 +622,6 @@ const ClarityLab = () => {
                 </CardContent>
               </Card>
 
-              {/* Payment info */}
-              <Card className="border-border/50 bg-gradient-to-br from-brand-blue/5 to-brand-yellow/5 h-fit">
-                <CardContent className="p-8">
-                  <h3 className="text-xl font-bold mb-2">Payment Details</h3>
-                  <p className="text-sm text-muted-foreground mb-6">
-                    Transfer {naira(payment?.price_ngn)} to the account below and submit the form. We'll confirm
-                    your seat within 24 hours.
-                  </p>
-                  <dl className="space-y-4 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground">Bank</dt>
-                      <dd className="font-semibold">{payment?.bank ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Account Name</dt>
-                      <dd className="font-semibold">{payment?.account_name ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Account Number</dt>
-                      <dd className="font-semibold tracking-wider text-base">{payment?.account_number ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Amount</dt>
-                      <dd className="font-semibold text-base">{naira(payment?.price_ngn)}</dd>
-                    </div>
-                  </dl>
-                </CardContent>
-              </Card>
             </div>
           </div>
         </div>
