@@ -105,10 +105,44 @@ export function styleRanking(state: ClarityState): StyleRank[] {
     .sort((a, b) => b.count - a.count || a.first - b.first);
 }
 
+
+// Dialects: within a main style, the second style shapes how it shows up.
+// Keyed by "main-second". Each is a leaning drawn from the person's own picks, not a separate type.
+export interface StyleDialect {
+  title: string; // short label, in our own words
+  text: string; // how the main style shows up with this second style
+}
+
+const DIALECT_TEXT: Record<string, StyleDialect> = {
+  "drive-spark": { title: "Drive with a Spark lean", text: "You push for results through people. You win others over quickly and like to see the team excited about the goal." },
+  "drive-steady": { title: "Drive with a Steady lean", text: "You push for results, but you check that people can keep up. You decide firmly and then look after the team through the change." },
+  "drive-precise": { title: "Drive with a Precise lean", text: "You push for results, and you want them to be right. You decide quickly once the facts are clear, and you hold the standard." },
+  "spark-drive": { title: "Spark with a Drive lean", text: "You bring energy to people and ideas, and you also want things moving. You like to turn enthusiasm into a plan with a date." },
+  "spark-steady": { title: "Spark with a Steady lean", text: "You bring energy to a group, and you keep the warmth going. You are good at making people feel included and at staying with them through the slow parts." },
+  "spark-precise": { title: "Spark with a Precise lean", text: "You bring energy to ideas, and you also check they hold up. You can inspire people and then make sure the details are right." },
+  "steady-drive": { title: "Steady with a Drive lean", text: "You keep things calm and dependable, and when it is needed you will step forward and set the direction. You are patient, then decisive." },
+  "steady-spark": { title: "Steady with a Spark lean", text: "You keep things calm and dependable, and you enjoy bringing people together. You are the warm, reliable one in the room." },
+  "steady-precise": { title: "Steady with a Precise lean", text: "You keep things calm and dependable, and you care that the work is done properly. You prefer a steady process with clear steps." },
+  "precise-drive": { title: "Precise with a Drive lean", text: "You care about accuracy, and you also want to move. You set high standards and then push to meet them on time." },
+  "precise-spark": { title: "Precise with a Spark lean", text: "You care about accuracy, and you can explain the detail in a way that brings others along. You are thorough without being cold." },
+  "precise-steady": { title: "Precise with a Steady lean", text: "You care about accuracy, and you are patient about getting it right. You prefer a careful process that the whole team can follow." },
+};
+
+export interface PersonalDialect extends StyleDialect {
+  tied: boolean; // true when the second style has the same number of picks as the main one
+}
+
+export function dialectFor(main: string, second: string | null, tied: boolean): PersonalDialect | null {
+  if (!second) return null;
+  const d = DIALECT_TEXT[`${main}-${second}`];
+  return d ? { ...d, tied } : null;
+}
+
 export interface PersonalStyleReading {
   strongest: string; // key of the strongest style
   lead: string; // what the strongest style means for this person
   mix: string | null; // how a second style shows up, or the tie
+  dialect: PersonalDialect | null; // the leaning, when a second style has at least two picks
   picks: string[]; // the options they chose that point to the strongest style, in their words
   notes: string[]; // their own notes on those picks, as written
   others: { key: string; name: string; picks: number; meaning: string }[];
@@ -131,6 +165,9 @@ export function personalStyleReading(state: ClarityState): PersonalStyleReading 
         ? `${entry.name} and ${other.name} are level for you. You will likely move between them, depending on the people and the situation.`
         : `${other.name} also shows up for you. You will often blend the two: ${other.meaning.charAt(0).toLowerCase()}${other.meaning.slice(1)}`;
   }
+
+  const leaning = second && second.count >= 2 ? second : null;
+  const dialect = leaning ? dialectFor(top.key, leaning.key, leaning.count === top.count) : null;
 
   const picks: string[] = [];
   const notes: string[] = [];
@@ -156,6 +193,7 @@ export function personalStyleReading(state: ClarityState): PersonalStyleReading 
     strongest: top.key,
     lead: `Your strongest style is ${entry.name}. ${entry.meaning}`,
     mix,
+    dialect,
     picks,
     notes,
     others,

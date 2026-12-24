@@ -292,6 +292,17 @@ function StyleGuideBlock({ reading }: { reading: PersonalStyleReading }) {
         </h2>
         <p className="text-sm">{reading.lead}</p>
         {reading.mix && <p className="text-sm text-muted-foreground">{reading.mix}</p>}
+        {reading.dialect && (
+          <div className="rounded-md border p-3 space-y-1">
+            <p className="text-sm font-medium">{reading.dialect.title}</p>
+            <p className="text-sm text-muted-foreground">{reading.dialect.text}</p>
+            {reading.dialect.tied && (
+              <p className="text-xs text-muted-foreground">
+                Your two styles came out level, so read this as one possible leaning, not the whole picture.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {(reading.picks.length > 0 || reading.notes.length > 0) && (
