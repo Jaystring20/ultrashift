@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ProgrammesPanel } from "@/components/clarity/ProgrammesPanel";
 import {
   addEnrolment,
   applyPromo,
@@ -24,6 +25,7 @@ import {
   moveEnrolment,
   removePromo,
   setPromoActive,
+  updatePromo,
   type CohortRow,
   type EnrolmentRow,
   type PromoRow,
@@ -45,9 +47,11 @@ const promoSchema = z
     kind: z.enum(["percent", "fixed", "both"]),
     percentOff: z.coerce.number().optional(),
     fixedOff: z.coerce.number().optional(),
-    expiresAt: z.string().min(1, "Choose an expiry date"),
+    expiresAt: z.string().optional(),
     maxUses: z.coerce.number().int().positive().optional(),
     cohortId: z.string().optional(),
+    showOnListing: z.boolean().optional(),
+    label: z.string().trim().max(80).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.kind !== "fixed" && !(v.percentOff && v.percentOff > 0 && v.percentOff <= 100)) {
@@ -82,7 +86,7 @@ export default function ClarityAdmin() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string, string>>({});
-  const [view, setView] = useState<"participants" | "add" | "promos" | "settings">("participants");
+  const [view, setView] = useState<"participants" | "add" | "programmes" | "promos" | "settings">("participants");
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -91,7 +95,7 @@ export default function ClarityAdmin() {
 
   const promoForm = useForm<PromoValues>({
     resolver: zodResolver(promoSchema),
-    defaultValues: { code: "", kind: "percent", percentOff: undefined, fixedOff: undefined, expiresAt: "", maxUses: undefined, cohortId: "" },
+    defaultValues: { code: "", kind: "percent", percentOff: undefined, fixedOff: undefined, expiresAt: "", maxUses: undefined, cohortId: "", showOnListing: false, label: "" },
   });
 
   const reload = useCallback(async () => {
@@ -202,6 +206,8 @@ export default function ClarityAdmin() {
         expiresAt: values.expiresAt,
         maxUses: values.maxUses,
         cohortId: values.cohortId,
+        showOnListing: values.showOnListing,
+        label: values.label,
       });
       promoForm.reset({ ...values, code: "", percentOff: undefined, fixedOff: undefined, maxUses: undefined });
       await reload();
@@ -209,6 +215,8 @@ export default function ClarityAdmin() {
       setPageError(friendlyError(e));
     }
   };
+
+  const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
 
   const onTogglePromo = async (promo: PromoRow) => {
     try {
@@ -255,7 +263,7 @@ export default function ClarityAdmin() {
                 <SummaryTile label="Participants" value={String(enrolments.length)} />
                 <SummaryTile label="Awaiting payment" value={String(enrolments.filter((e) => e.payment_status !== "confirmed").length)} />
                 <SummaryTile label="Paid" value={String(enrolments.filter((e) => e.payment_status === "confirmed").length)} />
-                <SummaryTile label="Active promo codes" value={String(promos.filter((p) => p.active && new Date(p.expires_at) > new Date() && !(p.max_uses != null && p.uses >= p.max_uses)).length)} />
+                <SummaryTile label="Active promo codes" value={String(promos.filter((p) => p.active && (!p.expires_at || new Date(p.expires_at) > new Date()) && !(p.max_uses != null && p.uses >= p.max_uses)).length)} />
               </dl>
 
               <nav aria-label="Admin sections" className="flex flex-wrap gap-2 print:hidden">
@@ -263,6 +271,7 @@ export default function ClarityAdmin() {
                   [
                     ["participants", "Participants"],
                     ["add", "Add participant"],
+                    ["programmes", "Programmes"],
                     ["promos", "Promo codes"],
                     ["settings", "Payment settings"],
                   ] as const
@@ -337,10 +346,20 @@ export default function ClarityAdmin() {
               </Card>
               )}
 
+              {view === "programmes" && (
+                <section className="rounded-lg border bg-card p-6">
+                  <ProgrammesPanel programmes={cohorts} onSaved={reload} />
+                </section>
+              )}
+
               {view === "promos" && (
               <Card>
                 <CardContent className="p-6">
                   <h2 className="mb-4 text-xl">Promo codes</h2>
+                  <p className="mb-4 text-sm text-muted-foreground">
+                    A code lowers the price someone pays. For Take Off 2027, a fixed ₦35,000 off a ₦65,000 programme
+                    gives ₦30,000. Tick "Show on programme listing" to advertise its price publicly; the code itself is never shown.
+                  </p>
                   <form onSubmit={promoForm.handleSubmit(onCreatePromo)} className="grid gap-4 sm:grid-cols-3" noValidate>
                     <div className="space-y-2">
                       <Label htmlFor="promo-code">Code</Label>
@@ -362,7 +381,7 @@ export default function ClarityAdmin() {
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="promo-expires">Expires on</Label>
+                      <Label htmlFor="promo-expires">Expires on (optional)</Label>
                       <Input id="promo-expires" type="date" {...promoForm.register("expiresAt")} />
                       {promoForm.formState.errors.expiresAt && (
                         <p className="text-sm text-destructive">{promoForm.formState.errors.expiresAt.message}</p>
@@ -391,19 +410,27 @@ export default function ClarityAdmin() {
                       <Input id="promo-max" type="number" min={1} {...promoForm.register("maxUses")} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="promo-cohort">Only for cohort (optional)</Label>
+                      <Label htmlFor="promo-cohort">Only for programme (optional)</Label>
                       <select
                         id="promo-cohort"
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         {...promoForm.register("cohortId")}
                       >
-                        <option value="">Any cohort</option>
+                        <option value="">Any programme</option>
                         {cohorts.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
                           </option>
                         ))}
                       </select>
+                    </div>
+                    <div className="space-y-2 sm:col-span-3">
+                      <Label htmlFor="promo-label">Group label (optional, for your records, e.g. "Diaspora partners")</Label>
+                      <Input id="promo-label" placeholder="Group name" {...promoForm.register("label")} />
+                    </div>
+                    <div className="flex items-center gap-2 sm:col-span-3">
+                      <input id="promo-listing" type="checkbox" className="h-4 w-4" {...promoForm.register("showOnListing")} />
+                      <Label htmlFor="promo-listing">Show this code's price on the public programme page (the code itself is never shown)</Label>
                     </div>
                     <div className="sm:col-span-3">
                       <Button type="submit" disabled={promoForm.formState.isSubmitting}>
@@ -415,27 +442,47 @@ export default function ClarityAdmin() {
                   <div className="mt-6 divide-y">
                     {promos.length === 0 && <p className="text-sm text-muted-foreground">No codes yet.</p>}
                     {promos.map((p) => {
-                      const expired = new Date(p.expires_at) <= new Date();
+                      const expired = p.expires_at != null && new Date(p.expires_at) <= new Date();
                       const used = p.max_uses != null && p.uses >= p.max_uses;
                       return (
-                        <div key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <p className="font-semibold">{p.code}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {describePromo(p)} · used {p.uses}
-                              {p.max_uses != null ? ` of ${p.max_uses}` : ""} · expires{" "}
-                              {new Date(p.expires_at).toLocaleDateString("en-NG")}
-                              {p.cohort_id ? ` · ${cohortName(p.cohort_id)} only` : ""}
-                            </p>
+                        <div key={p.id} className="py-3 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <p className="font-semibold">
+                                {p.code}
+                                {p.label ? <span className="ml-2 text-sm font-normal text-muted-foreground">({p.label})</span> : null}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                {describePromo(p)} · used {p.uses}
+                                {p.max_uses != null ? ` of ${p.max_uses}` : " · no use limit"}
+                                {" · "}
+                                {p.expires_at ? `expires ${new Date(p.expires_at).toLocaleDateString("en-NG")}` : "no end date"}
+                                {p.cohort_id ? ` · ${cohortName(p.cohort_id)} only` : ""}
+                                {p.show_on_listing ? " · shown on programme page" : ""}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge variant={p.active && !expired && !used ? "default" : "secondary"}>
+                                {!p.active ? "Off" : expired ? "Expired" : used ? "Used up" : "Active"}
+                              </Badge>
+                              <Button size="sm" variant="outline" onClick={() => setEditingPromoId(editingPromoId === p.id ? null : p.id)}>
+                                {editingPromoId === p.id ? "Close" : "Edit"}
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => onTogglePromo(p)}>
+                                {p.active ? "Turn off" : "Turn on"}
+                              </Button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Badge variant={p.active && !expired && !used ? "default" : "secondary"}>
-                              {!p.active ? "Off" : expired ? "Expired" : used ? "Used up" : "Active"}
-                            </Badge>
-                            <Button size="sm" variant="outline" onClick={() => onTogglePromo(p)}>
-                              {p.active ? "Turn off" : "Turn on"}
-                            </Button>
-                          </div>
+                          {editingPromoId === p.id && (
+                            <PromoEditor
+                              promo={p}
+                              onSaved={async () => {
+                                setEditingPromoId(null);
+                                await reload();
+                              }}
+                              onError={(message) => setPageError(message)}
+                            />
+                          )}
                         </div>
                       );
                     })}
@@ -569,7 +616,7 @@ function EnrolmentCard({
             </Badge>
             {pending && (
               <Button size="sm" variant="outline" onClick={copyLink}>
-                Copy receipt link
+                Copy checkout link
               </Button>
             )}
             {row.user_id && (
@@ -661,5 +708,67 @@ function EnrolmentCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// Edit a code's end date, use limit and listing visibility. Changing these never changes
+// the discount a registration already has.
+function PromoEditor({
+  promo,
+  onSaved,
+  onError,
+}: {
+  promo: PromoRow;
+  onSaved: () => Promise<void>;
+  onError: (message: string) => void;
+}) {
+  const [expires, setExpires] = useState(promo.expires_at ? promo.expires_at.slice(0, 10) : "");
+  const [maxUses, setMaxUses] = useState(promo.max_uses != null ? String(promo.max_uses) : "");
+  const [listing, setListing] = useState(promo.show_on_listing);
+  const [label, setLabel] = useState(promo.label ?? "");
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const limit = maxUses.trim() === "" ? null : Number(maxUses);
+      if (limit !== null && (!Number.isInteger(limit) || limit < 1)) {
+        onError("The use limit must be a whole number of at least 1, or left empty for no limit.");
+        return;
+      }
+      await updatePromo({ id: promo.id, expiresAt: expires, maxUses: limit, showOnListing: listing, label });
+      await onSaved();
+    } catch (e) {
+      onError(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-4 rounded-md border p-4 sm:grid-cols-3">
+      <div className="space-y-2">
+        <Label htmlFor={`edit-expires-${promo.id}`}>End date (optional)</Label>
+        <Input id={`edit-expires-${promo.id}`} type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`edit-max-${promo.id}`}>Use limit (optional)</Label>
+        <Input id={`edit-max-${promo.id}`} type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`edit-label-${promo.id}`}>Group label (optional)</Label>
+        <Input id={`edit-label-${promo.id}`} value={label} onChange={(e) => setLabel(e.target.value)} />
+      </div>
+      <div className="flex items-center gap-2 self-end">
+        <input id={`edit-listing-${promo.id}`} type="checkbox" className="h-4 w-4" checked={listing} onChange={(e) => setListing(e.target.checked)} />
+        <Label htmlFor={`edit-listing-${promo.id}`}>Show on programme page</Label>
+      </div>
+      <p className="text-sm text-muted-foreground sm:col-span-3">
+        Earlier registrations keep the discount they already got. Leave the date or limit empty to remove it.
+      </p>
+      <div className="sm:col-span-3">
+        <Button size="sm" onClick={save} disabled={busy}>Save code</Button>
+      </div>
+    </div>
   );
 }

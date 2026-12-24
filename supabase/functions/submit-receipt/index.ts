@@ -9,6 +9,7 @@
 //   CLARITY_ALLOWED_ORIGINS  comma-separated site origins (same as confirm-enrolment).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { escapeHtml, sendEmail } from "../_shared/email.ts";
 
 const SITE_ORIGINS = (
   Deno.env.get("CLARITY_ALLOWED_ORIGINS") ??
@@ -91,7 +92,7 @@ Deno.serve(async (req) => {
 
   const { data: enrolment, error: loadError } = await admin
     .from("enrolments")
-    .select("id, payment_status")
+    .select("id, payment_status, email, cohort_id, receipt_uploaded_at")
     .eq("receipt_token", token)
     .maybeSingle();
   if (loadError) {
@@ -129,5 +130,21 @@ Deno.serve(async (req) => {
     return json({ error: "Could not save the receipt. Try again." }, 500, cors);
   }
 
-  return json({ ok: true }, 200, cors);
+  // Tell the participant the receipt arrived. Sent once, on the first upload.
+  // A failure here does not undo the upload.
+  if (!enrolment.receipt_uploaded_at) {
+    const { data: cohort } = await admin
+      .from("cohorts")
+      .select("name")
+      .eq("id", enrolment.cohort_id)
+      .maybeSingle();
+    const programme = escapeHtml(cohort?.name ?? "Clarity Lab");
+    const html = `<p>Thank you. We have received your transfer receipt for <strong>${programme}</strong>.</p>
+<p>We are checking it now. Once your payment is confirmed you will get a separate email with the link to sign in.</p>
+<p>Clarity Lab, Ultrashift Limited</p>`;
+    const sent = await sendEmail(enrolment.email, "We have received your Clarity Lab receipt", html);
+    return json({ ok: true, emailSent: sent }, 200, cors);
+  }
+
+  return json({ ok: true, emailSent: false }, 200, cors);
 });

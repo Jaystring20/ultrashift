@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { loadPaymentSettings, naira, type PaymentSettings } from "@/lib/clarity/settings";
+import { ProgrammeCarousel } from "@/components/clarity/ProgrammeCarousel";
+import { loadPublicProgrammes, type PublicProgramme } from "@/lib/clarity/admin";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
 import {
@@ -108,7 +109,7 @@ const faqs = [
   },
   {
     q: "What does it cost and how do I pay?",
-    a: "NGN 50,000. Payment details are shown on the registration form. Your seat is confirmed once payment is received.",
+    a: "Prices are on the programmes page, and any discount code is entered at checkout. Payment details are shown at checkout, and your seat is confirmed once payment is received.",
   },
   {
     q: "Is this only for people in Nigeria?",
@@ -129,9 +130,12 @@ const registrationSchema = z.object({
 });
 
 const ClarityLab = () => {
-  const [payment, setPayment] = useState<PaymentSettings | null>(null);
+  const [programmes, setProgrammes] = useState<PublicProgramme[]>([]);
+  // Once a programme is published, every register button leads to the programme checkout path.
+  const hasProgrammes = programmes.length > 0;
+  const registerHref = hasProgrammes ? "/clarity-lab/programmes" : "#register";
   useEffect(() => {
-    loadPaymentSettings().then(setPayment).catch(() => setPayment(null));
+    loadPublicProgrammes().then(setProgrammes).catch(() => setProgrammes([]));
   }, []);
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
@@ -235,11 +239,9 @@ const ClarityLab = () => {
               sameAs: "https://ultrashift.lovable.app",
             },
             instructor: { "@type": "Person", name: "Dotun Oyawoye" },
-            offers: {
-              "@type": "Offer",
-              price: "50000",
-              priceCurrency: "NGN",
-            },
+            ...(programmes[0]
+              ? { offers: { "@type": "Offer", price: String(programmes[0].price), priceCurrency: "NGN" } }
+              : {}),
           })}
         </script>
       </Helmet>
@@ -283,7 +285,7 @@ const ClarityLab = () => {
 
               <div className="flex flex-col sm:flex-row gap-4 mb-10">
                 <Button asChild size="lg" className="group shadow-elegant hover:shadow-brand">
-                  <a href="#register">
+                  <a href={registerHref}>
                     Register Now
                     <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </a>
@@ -466,9 +468,9 @@ const ClarityLab = () => {
               <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                 Clarity Lab Cohort
               </p>
-              <div className="flex items-baseline justify-center gap-2 mb-6">
-                <span className="text-5xl md:text-6xl font-bold">{naira(payment?.price_ngn)}</span>
-              </div>
+              <p className="text-2xl md:text-3xl font-bold mb-6">
+                {hasProgrammes ? "Programmes are open. Choose yours below." : "Registration opens soon"}
+              </p>
               <ul className="text-left space-y-3 mb-8 max-w-md mx-auto">
                 {[
                   "4 weeks of live group coaching",
@@ -483,7 +485,7 @@ const ClarityLab = () => {
                 ))}
               </ul>
               <Button asChild size="lg" className="w-full sm:w-auto shadow-elegant hover:shadow-brand">
-                <a href="#register">
+                <a href={registerHref}>
                   Secure Your Seat
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
@@ -536,9 +538,10 @@ const ClarityLab = () => {
 
             <div className="grid lg:grid-cols-3 gap-8">
               {/* Form */}
-              <Card className="lg:col-span-2 border-border/50 shadow-elegant">
+              <Card className="lg:col-span-3 border-border/50 shadow-elegant">
                 <CardContent className="p-8 md:p-10">
-                  <form onSubmit={handleSubmit} className="space-y-6">
+                  {hasProgrammes && <ProgrammeCarousel programmes={programmes} />}
+                  <form onSubmit={handleSubmit} className="space-y-6" hidden={hasProgrammes}>
                     <div className="space-y-2">
                       <Label htmlFor="fullName">Full Name *</Label>
                       <Input id="fullName" name="fullName" required maxLength={120} />
@@ -617,34 +620,6 @@ const ClarityLab = () => {
                 </CardContent>
               </Card>
 
-              {/* Payment info */}
-              <Card className="border-border/50 bg-gradient-to-br from-brand-blue/5 to-brand-yellow/5 h-fit">
-                <CardContent className="p-8">
-                  <h3 className="text-xl font-bold mb-2">Payment Details</h3>
-                  <p className="text-sm text-muted-foreground mb-6">
-                    Transfer {naira(payment?.price_ngn)} to the account below and submit the form. We'll confirm
-                    your seat within 24 hours.
-                  </p>
-                  <dl className="space-y-4 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground">Bank</dt>
-                      <dd className="font-semibold">{payment?.bank ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Account Name</dt>
-                      <dd className="font-semibold">{payment?.account_name ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Account Number</dt>
-                      <dd className="font-semibold tracking-wider text-base">{payment?.account_number ?? "—"}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Amount</dt>
-                      <dd className="font-semibold text-base">{naira(payment?.price_ngn)}</dd>
-                    </div>
-                  </dl>
-                </CardContent>
-              </Card>
             </div>
           </div>
         </div>
