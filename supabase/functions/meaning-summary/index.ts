@@ -273,10 +273,12 @@ Deno.serve(async (req) => {
     const user = { role: "user", content: "Reply with OK." };
     const system = { role: "system", content: "You are a test. Reply with OK." };
     const variants: { name: string; body: Record<string, unknown> }[] = [
-      { name: "haiku as sent", body: { model: MODEL, max_tokens: 300, messages: [system, user] } },
-      { name: "haiku without max_tokens", body: { model: MODEL, messages: [system, user] } },
-      { name: "haiku user message only", body: { model: MODEL, max_tokens: 300, messages: [user] } },
-      { name: "sonnet as sent", body: { model: MODEL_COMBINED, max_tokens: 1800, messages: [system, user] } },
+      { name: "Claude Haiku, as the app sends it", body: { model: MODEL, max_tokens: 300, messages: [system, user] } },
+      { name: "Claude Haiku, no output limit", body: { model: MODEL, messages: [system, user] } },
+      { name: "Claude Haiku, minimal (one message)", body: { model: MODEL, messages: [user] } },
+      { name: "Claude Sonnet, as the app sends it", body: { model: MODEL_COMBINED, max_tokens: 1800, messages: [system, user] } },
+      { name: "GPT-5 nano, minimal (one message)", body: { model: "gpt-5-nano", messages: [user] } },
+      { name: "GPT-5 nano, as the app sends it", body: { model: "gpt-5-nano", max_tokens: 300, messages: [system, user] } },
     ];
     const results = [];
     for (const v of variants) {
