@@ -263,6 +263,38 @@ Deno.serve(async (req) => {
     return json({ status: "draft", body: null }, 200, cors);
   }
 
+  // Admin only. Sends one short fixed prompt in several body shapes and returns the gateway's answer
+  // for each, so the field the gateway rejects can be found. No participant data is sent.
+  if (body.action === "diagnose") {
+    const { data: admin } = await service.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
+    if (!admin) return json({ error: "admins only" }, 403, cors);
+    const key = Deno.env.get("ASSEMBLYAI_API_KEY") ?? "";
+    const url = Deno.env.get("MEANING_GATEWAY_URL") ?? "https://llmgw.us.assemblyai.com/v1/chat/completions";
+    const user = { role: "user", content: "Reply with OK." };
+    const system = { role: "system", content: "You are a test. Reply with OK." };
+    const variants: { name: string; body: Record<string, unknown> }[] = [
+      { name: "haiku as sent", body: { model: MODEL, max_tokens: 300, messages: [system, user] } },
+      { name: "haiku without max_tokens", body: { model: MODEL, messages: [system, user] } },
+      { name: "haiku user message only", body: { model: MODEL, max_tokens: 300, messages: [user] } },
+      { name: "sonnet as sent", body: { model: MODEL_COMBINED, max_tokens: 1800, messages: [system, user] } },
+    ];
+    const results = [];
+    for (const v of variants) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { authorization: key, "content-type": "application/json" },
+          body: JSON.stringify(v.body),
+        });
+        const t = await res.text();
+        results.push({ name: v.name, status: res.status, message: t.slice(0, 160) });
+      } catch (e) {
+        results.push({ name: v.name, status: 0, message: e instanceof Error ? e.message.slice(0, 160) : "error" });
+      }
+    }
+    return json({ results }, 200, cors);
+  }
+
   if (body.action === "review") {
     const { data: admin } = await service.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
     if (!admin) return json({ error: "admins only" }, 403, cors);
