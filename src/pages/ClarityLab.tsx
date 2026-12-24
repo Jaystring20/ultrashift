@@ -468,11 +468,9 @@ const ClarityLab = () => {
               <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
                 Clarity Lab Cohort
               </p>
-              {hasProgrammes ? (
-                <ProgrammeCarousel programmes={programmes} />
-              ) : (
-                <p className="text-2xl md:text-3xl font-bold mb-6">Registration opens soon</p>
-              )}
+              <p className="text-2xl md:text-3xl font-bold mb-6">
+                {hasProgrammes ? "Programmes are open. Choose yours below." : "Registration opens soon"}
+              </p>
               <ul className="text-left space-y-3 mb-8 max-w-md mx-auto">
                 {[
                   "4 weeks of live group coaching",
