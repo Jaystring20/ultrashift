@@ -91,6 +91,8 @@ const WORKSHEET_FIELDS = MOMENTUM_EXERCISES.flatMap((ex) =>
 );
 
 // One step per worksheet question. The focus area is first; its choices come from the worksheet.
+// Questions where more than one answer can be true. The person picks up to two.
+const MULTI_PICK: string[] = ["ex1_strength", "ex1_patterns", "ex1_values", "ex2_assumptions", "ex2_working", "ex2_resources", "ex2_constraints", "ex2_missing", "ex2_learned", "ex3_must_do", "ex3_should_stop", "ex3_can_defer", "ex3_system", "ex3_will_stop", "ex4_measurement", "ex4_adjustment"];
 const FOCUS_IDS = ["focus_area", "focus_situation"];
 const worksheetSteps: AssessmentItem[] = WORKSHEET_FIELDS.filter((f) => !FOCUS_IDS.includes(f.id)).map((f) => {
   const choices = CHOICES[f.id] ?? [];
@@ -99,6 +101,7 @@ const worksheetSteps: AssessmentItem[] = WORKSHEET_FIELDS.filter((f) => !FOCUS_I
     question: f.label,
     help: EXERCISE_NAME[f.exercise],
     options: choices.map(([key, label]) => ({ key, label, description: "" })),
+    ...(MULTI_PICK.includes(f.id) ? { maxPicks: 2 as const } : {}),
     prompt: { starter: "In my own words", chips: [] },
   };
 });

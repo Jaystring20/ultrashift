@@ -85,7 +85,7 @@ function seedEarlier(state: ClarityState): Answers {
 }
 
 // The five parts, each with its own progress, and a way back to where the person left off.
-function MomentumOverview({ state }: { state: ClarityState }) {
+export function MomentumOverview({ state }: { state: ClarityState }) {
   const next = firstOpenMomentumPart(state);
   const allDone = MOMENTUM_PARTS.every((p) => partProgress(state, p).complete);
   return (
