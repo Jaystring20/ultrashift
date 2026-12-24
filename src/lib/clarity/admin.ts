@@ -242,6 +242,7 @@ export async function saveProgramme(input: NewProgramme): Promise<string> {
 
 // Participant checkout (receipt link). The token is the credential.
 export interface CheckoutInfo {
+  listingPrice: number | null; // the lowest advertised code price for this programme, if any
   programme: string;
   description: string | null;
   startsOn: string | null;

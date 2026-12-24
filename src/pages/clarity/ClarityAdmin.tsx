@@ -351,6 +351,10 @@ export default function ClarityAdmin() {
               <Card>
                 <CardContent className="p-6">
                   <h2 className="mb-4 text-xl">Promo codes</h2>
+                  <p className="mb-4 text-sm text-muted-foreground">
+                    A code lowers the price someone pays. For Take Off 2027, a fixed ₦35,000 off a ₦65,000 programme
+                    gives ₦30,000. Tick "Show on programme listing" to advertise its price publicly; the code itself is never shown.
+                  </p>
                   <form onSubmit={promoForm.handleSubmit(onCreatePromo)} className="grid gap-4 sm:grid-cols-3" noValidate>
                     <div className="space-y-2">
                       <Label htmlFor="promo-code">Code</Label>

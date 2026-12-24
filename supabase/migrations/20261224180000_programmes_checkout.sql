@@ -223,6 +223,7 @@ declare
   v_cohort public.cohorts%rowtype;
   v_code text;
   v_bank jsonb;
+  v_listing integer;
 begin
   select * into v_enrol from public.enrolments where receipt_token = p_token;
   if not found then return null; end if;
@@ -230,8 +231,10 @@ begin
   select * into v_cohort from public.cohorts where id = v_enrol.cohort_id;
   select code into v_code from public.promo_codes where id = v_enrol.promo_code_id;
   select value into v_bank from public.site_settings where key = 'clarity_payment';
+  select o.code_price into v_listing from public.programme_listing_offer(v_enrol.cohort_id) o;
 
   return jsonb_build_object(
+    'listingPrice', v_listing,
     'programme', v_cohort.name,
     'description', v_cohort.description,
     'startsOn', v_cohort.starts_on,
@@ -336,6 +339,41 @@ begin
 end;
 $$;
 
+-- The best advertised code price for a programme (codes marked show_on_listing that are
+-- still valid). Used by the public listing and by checkout. Returns no code text.
+create or replace function public.programme_listing_offer(p_cohort uuid)
+returns table (code_price integer, ends_on date, places_left integer)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select o.code_price, o.ends_on, o.places_left
+  from (
+    select
+      greatest(
+        c.price_ngn - least(
+          c.price_ngn,
+          (case when pc.kind in ('percent', 'both') then round(c.price_ngn * pc.percent_off / 100) else 0 end)
+          + (case when pc.kind in ('fixed', 'both') then pc.fixed_off_ngn else 0 end)
+        ),
+        0
+      )::integer as code_price,
+      pc.expires_at::date as ends_on,
+      case when pc.max_uses is null then null else pc.max_uses - pc.uses end as places_left
+    from public.cohorts c
+    join public.promo_codes pc
+      on (pc.cohort_id is null or pc.cohort_id = c.id)
+    where c.id = p_cohort
+      and pc.show_on_listing
+      and pc.active
+      and (pc.expires_at is null or pc.expires_at > now())
+      and (pc.max_uses is null or pc.uses < pc.max_uses)
+  ) o
+  order by o.code_price asc
+  limit 1;
+$$;
+
 -- Public listing: published programmes only. Shows the best advertised code price, with its
 -- end date and places left when the admin has set them. Never returns a code.
 create or replace function public.public_programmes()
@@ -359,33 +397,15 @@ as $$
       offer.ends_on,
       offer.places_left
     from public.cohorts c
-    left join lateral (
-      select
-        greatest(
-          c.price_ngn - least(
-            c.price_ngn,
-            (case when pc.kind in ('percent', 'both') then round(c.price_ngn * pc.percent_off / 100) else 0 end)
-            + (case when pc.kind in ('fixed', 'both') then pc.fixed_off_ngn else 0 end)
-          ),
-          0
-        )::integer as code_price,
-        pc.expires_at::date as ends_on,
-        case when pc.max_uses is null then null else pc.max_uses - pc.uses end as places_left
-      from public.promo_codes pc
-      where pc.show_on_listing
-        and pc.active
-        and (pc.expires_at is null or pc.expires_at > now())
-        and (pc.max_uses is null or pc.uses < pc.max_uses)
-        and (pc.cohort_id is null or pc.cohort_id = c.id)
-      order by code_price asc
-      limit 1
-    ) offer on true
+    left join lateral programme_listing_offer(c.id) offer on true
     where c.published and c.name <> 'Registrations'
   ) p;
 $$;
 
 revoke all on function public.admin_set_programme_image(uuid, text) from public, anon;
 grant execute on function public.admin_set_programme_image(uuid, text) to authenticated;
+
+revoke all on function public.programme_listing_offer(uuid) from public, anon, authenticated;
 
 revoke all on function public.public_programmes() from public;
 grant execute on function public.public_programmes() to anon, authenticated;

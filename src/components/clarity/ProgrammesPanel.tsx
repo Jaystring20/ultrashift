@@ -133,7 +133,7 @@ export function ProgrammesPanel({ programmes, onSaved }: Props) {
               <img
                 src={programmeImageUrl(editing.image_path) ?? undefined}
                 alt=""
-                className="h-40 w-full max-w-md rounded-md border object-cover"
+                className="h-auto max-h-96 w-auto max-w-full rounded-md border"
               />
             )}
             <Input
@@ -147,6 +147,11 @@ export function ProgrammesPanel({ programmes, onSaved }: Props) {
           </div>
         )}
         {!editing && <p className="mb-6 text-sm text-muted-foreground">Save the programme first, then you can add its image.</p>}
+        <p className="mb-4 text-sm text-muted-foreground">
+          Price without a code is what someone pays with no code. Full fee is the higher amount shown crossed out
+          beside it; leave it blank to show the price only. The lower price a code gives (for Take Off 2027, ₦30,000)
+          comes from a discount code, created in Promo codes below.
+        </p>
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="prog-name">Programme name</Label>
@@ -158,12 +163,12 @@ export function ProgrammesPanel({ programmes, onSaved }: Props) {
             <Input id="prog-start" type="date" {...form.register("startsOn")} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="prog-list">Original fee in naira (optional)</Label>
+            <Label htmlFor="prog-list">Full fee, crossed out on the listing (optional)</Label>
             <Input id="prog-list" type="number" min={0} {...form.register("listFee")} />
             {form.formState.errors.listFee && <p className="text-sm text-destructive">{form.formState.errors.listFee.message}</p>}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="prog-price">Price without a code (naira)</Label>
+            <Label htmlFor="prog-price">Price without a code (what people pay by default)</Label>
             <Input id="prog-price" type="number" min={0} {...form.register("price")} />
             {form.formState.errors.price && <p className="text-sm text-destructive">{form.formState.errors.price.message}</p>}
           </div>

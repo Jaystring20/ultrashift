@@ -54,7 +54,7 @@ export default function ClarityProgrammes() {
               const fullFee = Math.max(p.full_fee, p.price);
               return (
                 <Card key={p.id} className="overflow-hidden">
-                  {image && <img src={image} alt="" className="h-48 w-full object-cover" loading="lazy" />}
+                  {image && <img src={image} alt="" className="block h-auto w-full" loading="lazy" />}
                   <CardContent className="p-6 space-y-3">
                     <h2 className="text-xl font-semibold">{p.name}</h2>
                     {p.starts_on && <p className="text-sm text-muted-foreground">Starts {dateText(p.starts_on)}</p>}

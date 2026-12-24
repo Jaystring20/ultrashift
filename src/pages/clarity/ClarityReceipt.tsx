@@ -155,6 +155,11 @@ export default function ClarityReceipt() {
                 <Card>
                   <CardContent className="p-6 space-y-3">
                     <Label htmlFor="checkout-code">Discount code</Label>
+                    {checkout.listingPrice != null && checkout.listingPrice < checkout.amountDue && (
+                      <p className="text-sm">
+                        A valid discount code brings your fee down to <strong>{naira(checkout.listingPrice)}</strong>.
+                      </p>
+                    )}
                     <div className="flex gap-2">
                       <Input
                         id="checkout-code"
