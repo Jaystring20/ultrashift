@@ -11,7 +11,6 @@ import { PERSONALITY_ITEMS } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS } from "@/lib/clarity/snapshotAssessment";
 import { SITUATION_ITEMS } from "@/lib/clarity/situationAssessment";
 import { STRATEGY_ITEMS } from "@/lib/clarity/strategyAssessment";
-import { MOMENTUM_EXERCISES, momentumFieldKey } from "@/lib/clarity/momentumWorksheet";
 import { MOMENTUM_ITEMS } from "@/lib/clarity/momentumAssessment";
 
 export const GUIDED_ITEMS_BY_STAGE: Record<string, AssessmentItem[]> = {
@@ -119,22 +118,15 @@ function leftoverRows(state: ClarityState, stageKey: string, covered: Set<string
 
 export function rowsForStage(state: ClarityState, stageKey: string): FacilitatorRow[] {
   if (stageKey === "momentum") {
-    const guided = MOMENTUM_ITEMS.map((item) => guidedRow(state, stageKey, item));
-    const earlier = MOMENTUM_EXERCISES.flatMap((ex) =>
-      ex.fields.map((f) => {
-        const key = momentumFieldKey(ex.id, f.key);
-        const answer = text(latestValue(state, stageKey, key));
-        return {
-          label: `${ex.title}: ${f.label}`,
-          answer,
-          note: null,
-          kind: "written" as const,
-          status: answer ? ("answered" as const) : ("unanswered" as const),
-          asked: true,
-        };
-      }),
-    );
-    return [...guided, ...earlier];
+    // Each step, with its saved note. A step not yet saved again shows the earlier worksheet answer.
+    return MOMENTUM_ITEMS.map((item) => {
+      const row = guidedRow(state, stageKey, item);
+      if (row.status !== "unanswered" || item.options.length > 0) return row;
+      const earlier = text(latestValue(state, stageKey, item.id));
+      return earlier
+        ? { label: row.label, answer: earlier, note: null, kind: "written" as const, status: "answered" as const, asked: true }
+        : row;
+    });
   }
 
   const items = GUIDED_ITEMS_BY_STAGE[stageKey] ?? [];
