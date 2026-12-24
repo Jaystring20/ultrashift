@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ProgrammesPanel } from "@/components/clarity/ProgrammesPanel";
 import {
   addEnrolment,
   applyPromo,
@@ -45,7 +46,7 @@ const promoSchema = z
     kind: z.enum(["percent", "fixed", "both"]),
     percentOff: z.coerce.number().optional(),
     fixedOff: z.coerce.number().optional(),
-    expiresAt: z.string().min(1, "Choose an expiry date"),
+    expiresAt: z.string().optional(),
     maxUses: z.coerce.number().int().positive().optional(),
     cohortId: z.string().optional(),
   })
@@ -82,7 +83,7 @@ export default function ClarityAdmin() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string, string>>({});
-  const [view, setView] = useState<"participants" | "add" | "promos" | "settings">("participants");
+  const [view, setView] = useState<"participants" | "add" | "programmes" | "promos" | "settings">("participants");
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -255,7 +256,7 @@ export default function ClarityAdmin() {
                 <SummaryTile label="Participants" value={String(enrolments.length)} />
                 <SummaryTile label="Awaiting payment" value={String(enrolments.filter((e) => e.payment_status !== "confirmed").length)} />
                 <SummaryTile label="Paid" value={String(enrolments.filter((e) => e.payment_status === "confirmed").length)} />
-                <SummaryTile label="Active promo codes" value={String(promos.filter((p) => p.active && new Date(p.expires_at) > new Date() && !(p.max_uses != null && p.uses >= p.max_uses)).length)} />
+                <SummaryTile label="Active promo codes" value={String(promos.filter((p) => p.active && (!p.expires_at || new Date(p.expires_at) > new Date()) && !(p.max_uses != null && p.uses >= p.max_uses)).length)} />
               </dl>
 
               <nav aria-label="Admin sections" className="flex flex-wrap gap-2 print:hidden">
@@ -263,6 +264,7 @@ export default function ClarityAdmin() {
                   [
                     ["participants", "Participants"],
                     ["add", "Add participant"],
+                    ["programmes", "Programmes"],
                     ["promos", "Promo codes"],
                     ["settings", "Payment settings"],
                   ] as const
@@ -337,6 +339,12 @@ export default function ClarityAdmin() {
               </Card>
               )}
 
+              {view === "programmes" && (
+                <section className="rounded-lg border bg-card p-6">
+                  <ProgrammesPanel programmes={cohorts} onSaved={reload} />
+                </section>
+              )}
+
               {view === "promos" && (
               <Card>
                 <CardContent className="p-6">
@@ -362,7 +370,7 @@ export default function ClarityAdmin() {
                       </select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="promo-expires">Expires on</Label>
+                      <Label htmlFor="promo-expires">Expires on (optional)</Label>
                       <Input id="promo-expires" type="date" {...promoForm.register("expiresAt")} />
                       {promoForm.formState.errors.expiresAt && (
                         <p className="text-sm text-destructive">{promoForm.formState.errors.expiresAt.message}</p>
