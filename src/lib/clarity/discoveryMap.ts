@@ -12,6 +12,7 @@
 // results are shown as leanings, never as scores or official types.
 
 import { LENSES } from "@/lib/clarity/stages";
+import { personalStyleReading, styleRanking, type PersonalStyleReading, type StyleRank } from "@/lib/clarity/styleGuide";
 import { latestValue, type ClarityState } from "@/lib/clarity/store";
 import {
   ASSESSMENT_ITEMS,
@@ -78,6 +79,7 @@ export interface DiscoveryMap {
   light: TemperamentPart[]; // tendencies not picked: a light touch, not measured
   headlines: string[]; // short lines for the top of the map
   meaning: MeaningReadings | null; // the meaning reading, once Self, Situation and Strategy are complete
+  styleGuide: PersonalStyleReading | null; // what the Clarity Style results mean for this person
   sections: DiscoverySection[];
 }
 
@@ -167,22 +169,7 @@ function temperamentLine(t: ReturnType<typeof temperamentOf>): string {
   return `Temperament: most natural ${t.dominant.label}.${second}`;
 }
 
-// Clarity Style: each pick adds a point to its style. Ties keep question order.
-function styleRanking(state: ClarityState) {
-  const tallies = new Map<string, { count: number; first: number }>();
-  STYLE_ITEMS.forEach((item, index) => {
-    const key = str(latestValue(state, PERSONALITY_STAGE_KEY, answerField(item.id)));
-    if (!key || !(key in STYLE_NAMES)) return;
-    const t = tallies.get(key) ?? { count: 0, first: index };
-    t.count += 1;
-    tallies.set(key, t);
-  });
-  return [...tallies.entries()]
-    .map(([key, t]) => ({ key, ...t }))
-    .sort((a, b) => b.count - a.count || a.first - b.first);
-}
-
-function styleLine(ranking: ReturnType<typeof styleRanking>): string {
+function styleLine(ranking: StyleRank[]): string {
   if (ranking.length === 0) return "Clarity Style: not explored yet.";
   const first = STYLE_NAMES[ranking[0].key].name;
   const second = ranking[1] && ranking[1].count >= 2 ? ` and ${STYLE_NAMES[ranking[1].key].name}` : "";
@@ -300,6 +287,7 @@ export function buildDiscoveryMap(state: ClarityState): DiscoveryMap {
     light: temperament.light,
     headlines: [temperamentLine(temperament), styleLine(ranking), patternLine(state)],
     meaning: getMeaningReading(state),
+    styleGuide: personalStyleReading(state),
     sections,
   };
 }
