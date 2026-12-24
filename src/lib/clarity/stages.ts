@@ -310,11 +310,11 @@ export const STAGES: StageDef[] = [
     title: "Clarity to Momentum",
     kicker: "Final stage",
     slides: "Clarity Journey Map",
-    intro: "Turn clarity into a next action, a 90-day plan and a review date.",
+    intro: "Turn clarity into one next move and a review date.",
     fields: [],
     closing: "Clarity is the foundation. Momentum is the outcome.",
     minutes: 60,
-    encouragement: "Pick one focus area and one situation, then follow the five exercises in order.",
+    encouragement: "Six short questions, one at a time. Skip any you are not ready for.",
   },
 ];
 

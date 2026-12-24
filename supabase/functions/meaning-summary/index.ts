@@ -263,6 +263,62 @@ Deno.serve(async (req) => {
     return json({ status: "draft", body: null }, 200, cors);
   }
 
+  // Admin only. Sends one short fixed prompt in several body shapes and returns the gateway's answer
+  // for each, so the field the gateway rejects can be found. No participant data is sent.
+  if (body.action === "diagnose") {
+    const { data: admin } = await service.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
+    if (!admin) return json({ error: "admins only" }, 403, cors);
+    const key = Deno.env.get("ASSEMBLYAI_API_KEY") ?? "";
+    const url = Deno.env.get("MEANING_GATEWAY_URL") ?? "https://llmgw.us.assemblyai.com/v1/chat/completions";
+    const user = { role: "user", content: "Reply with OK." };
+    const system = { role: "system", content: "You are a test. Reply with OK." };
+    const variants: { name: string; body: Record<string, unknown> }[] = [
+      { name: "Short summaries, as the app sends it", body: { model: MODEL, max_tokens: 300, messages: [system, user] } },
+      { name: "Short summaries, no output limit", body: { model: MODEL, messages: [system, user] } },
+      { name: "Short summaries, minimal (one message)", body: { model: MODEL, messages: [user] } },
+      { name: "Combined profile, as the app sends it", body: { model: MODEL_COMBINED, max_tokens: 1800, messages: [system, user] } },
+      { name: "Fixed test model, minimal (one message)", body: { model: "gpt-5-nano", messages: [user] } },
+      { name: "Fixed test model, as the app sends it", body: { model: "gpt-5-nano", max_tokens: 300, messages: [system, user] } },
+    ];
+    const results = [];
+    for (const v of variants) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { authorization: key, "content-type": "application/json" },
+          body: JSON.stringify(v.body),
+        });
+        const t = await res.text();
+        results.push({ name: v.name, model: String(v.body.model), status: res.status, message: t.slice(0, 160) });
+      } catch (e) {
+        results.push({ name: v.name, model: String(v.body.model), status: 0, message: e instanceof Error ? e.message.slice(0, 160) : "error" });
+      }
+    }
+    // Host and model-name check: each gateway host from AssemblyAI's docs and dashboard, with each
+    // model name we have seen, sent as the smallest body. Shows which combination this account can use.
+    const hosts = [
+      { label: "llmgw.us", url: "https://llmgw.us.assemblyai.com/v1/chat/completions" },
+      { label: "llm-gateway", url: "https://llm-gateway.assemblyai.com/v1/chat/completions" },
+    ];
+    const names = ["gemma-4-31b", "assemblyai-gemma-4-31b", "qwen3.5-4b-32k-fast"];
+    for (const h of hosts) {
+      for (const m of names) {
+        try {
+          const res = await fetch(h.url, {
+            method: "POST",
+            headers: { authorization: key, "content-type": "application/json" },
+            body: JSON.stringify({ model: m, messages: [user] }),
+          });
+          const t = await res.text();
+          results.push({ name: `Host ${h.label}, minimal`, model: m, status: res.status, message: t.slice(0, 160) });
+        } catch (e) {
+          results.push({ name: `Host ${h.label}, minimal`, model: m, status: 0, message: e instanceof Error ? e.message.slice(0, 160) : "error" });
+        }
+      }
+    }
+    return json({ results }, 200, cors);
+  }
+
   if (body.action === "review") {
     const { data: admin } = await service.from("admins").select("user_id").eq("user_id", userId).maybeSingle();
     if (!admin) return json({ error: "admins only" }, 403, cors);
