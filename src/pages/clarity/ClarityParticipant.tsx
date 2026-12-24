@@ -13,11 +13,12 @@ import { STAGES } from "@/lib/clarity/stages";
 import { PERSONALITY_PARTS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
 import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
-import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
+import { rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
 import type { ClarityState } from "@/lib/clarity/store";
 import { FacilitatorNotesCard } from "@/components/clarity/FacilitatorNotesCard";
 import { getMeaningReading } from "@/lib/clarity/meaningReading";
 import MeaningSummaryReview from "@/components/clarity/MeaningSummaryReview";
+import { oneOnOneGuide } from "@/lib/clarity/oneOnOneGuide";
 import { MomentumInsightAdminNote } from "@/components/clarity/MomentumInsightCheck";
 import { readInsightFit, readInsightMissing } from "@/lib/clarity/momentumInsight";
 
@@ -202,7 +203,6 @@ export default function ClarityParticipant() {
   const doneCount = STAGES.filter((s) => state.completed[s.key]).length;
   const currentPart = groups.find((g) => g.status !== "complete")?.group.label ?? "All parts complete";
   const hasAccount = Boolean(participant.user_id);
-  const highlights = highlightRows(state);
 
   return shell(
     <>
@@ -246,14 +246,26 @@ export default function ClarityParticipant() {
             <div>
               <h2 className="text-xl">For the one-on-one</h2>
               <p className="text-sm text-muted-foreground">
-                The answers to read first. The full set is below.
+                Read each lens with the questions beside it. The full set is below.
               </p>
             </div>
-            <dl className="divide-y rounded-md border">
-              {highlights.map((row, i) => (
-                <AnswerRow key={`${row.label}-${i}`} row={row} />
+            <div className="space-y-6">
+              {oneOnOneGuide(state).map((section) => (
+                <section key={section.lens} className="space-y-3" aria-labelledby={`guide-${section.lens}`}>
+                  <h3 id={`guide-${section.lens}`} className="text-lg">{section.title}</h3>
+                  <ul className="list-disc pl-5 text-sm text-muted-foreground space-y-1">
+                    {section.prompts.map((q) => (
+                      <li key={q}>{q}</li>
+                    ))}
+                  </ul>
+                  <dl className="divide-y rounded-md border">
+                    {section.rows.map((row, i) => (
+                      <AnswerRow key={`${section.lens}-${row.label}-${i}`} row={row} />
+                    ))}
+                  </dl>
+                </section>
               ))}
-            </dl>
+            </div>
           </CardContent>
         </Card>
       )}
