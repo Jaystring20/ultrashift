@@ -56,13 +56,8 @@ begin
     set value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by;
 
   update public.cohorts set price_ngn = p_price where name = 'Registrations';
-  update public.enrolments e
-     set base_price_ngn = c.price_ngn,
-         amount_due_ngn = greatest(c.price_ngn - e.discount_ngn, 0)
-    from public.cohorts c
-   where c.id = e.cohort_id
-     and c.name = 'Registrations'
-     and e.payment_status = 'pending';
+  perform public.reprice_pending_enrolments(c.id, p_price)
+     from public.cohorts c where c.name = 'Registrations';
 end;
 $$;
 
@@ -112,12 +107,42 @@ begin
     if v_id is null then raise exception 'Programme not found'; end if;
   end if;
 
-  update public.enrolments e
-     set base_price_ngn = p_price,
-         amount_due_ngn = greatest(p_price - e.discount_ngn, 0)
-   where e.cohort_id = v_id and e.payment_status = 'pending';
+  perform public.reprice_pending_enrolments(v_id, p_price);
 
   return v_id;
+end;
+$$;
+
+-- Re-price a cohort's unpaid enrolments. A percentage code is recalculated on the new
+-- price, so the discount stays correct; a fixed amount stays as it is. Never below zero.
+create or replace function public.reprice_pending_enrolments(p_cohort uuid, p_price integer)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.enrolments
+     set base_price_ngn = p_price, discount_ngn = 0, amount_due_ngn = p_price
+   where cohort_id = p_cohort and payment_status = 'pending' and promo_code_id is null;
+
+  with calc as (
+    select e.id,
+           least(
+             p_price,
+             (case when pc.kind in ('percent', 'both') then round(p_price * pc.percent_off / 100) else 0 end)
+             + (case when pc.kind in ('fixed', 'both') then pc.fixed_off_ngn else 0 end)
+           )::integer as discount
+      from public.enrolments e
+      join public.promo_codes pc on pc.id = e.promo_code_id
+     where e.cohort_id = p_cohort and e.payment_status = 'pending'
+  )
+  update public.enrolments e
+     set base_price_ngn = p_price,
+         discount_ngn = calc.discount,
+         amount_due_ngn = p_price - calc.discount
+    from calc
+   where calc.id = e.id;
 end;
 $$;
 
@@ -245,6 +270,7 @@ $$;
 
 -- Grants. Clients reach the checkout functions only through the token-based calls above.
 revoke all on function public.promo_apply_core(uuid, text) from public, anon, authenticated;
+revoke all on function public.reprice_pending_enrolments(uuid, integer) from public, anon, authenticated;
 
 revoke all on function public.admin_save_payment_settings(integer, text, text, text) from public, anon;
 grant execute on function public.admin_save_payment_settings(integer, text, text, text) to authenticated;
