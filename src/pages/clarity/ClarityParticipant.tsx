@@ -13,11 +13,12 @@ import { STAGES } from "@/lib/clarity/stages";
 import { PERSONALITY_PARTS, PERSONALITY_STAGE_KEY } from "@/lib/clarity/personalityAssessment";
 import { DiscoveryMap } from "@/components/clarity/DiscoveryMap";
 import { buildDiscoveryMap, selfLensComplete } from "@/lib/clarity/discoveryMap";
-import { highlightRows, rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
+import { rowsForStage, type FacilitatorRow } from "@/lib/clarity/facilitatorView";
 import type { ClarityState } from "@/lib/clarity/store";
 import { FacilitatorNotesCard } from "@/components/clarity/FacilitatorNotesCard";
 import { getMeaningReading } from "@/lib/clarity/meaningReading";
 import MeaningSummaryReview from "@/components/clarity/MeaningSummaryReview";
+import { oneOnOneGuide, type CoachGuide } from "@/lib/clarity/oneOnOneGuide";
 import { MomentumInsightAdminNote } from "@/components/clarity/MomentumInsightCheck";
 import { readInsightFit, readInsightMissing } from "@/lib/clarity/momentumInsight";
 
@@ -43,6 +44,70 @@ function AnswerRow({ row }: { row: FacilitatorRow }) {
           </span>
         )}
       </dd>
+    </div>
+  );
+}
+
+// The coach's guide: a profile, the key answers, where they agree or pull apart, questions that
+// quote the person, and the commitment. All Momentum answers sit in a panel below.
+function GuideBody({ guide }: { guide: CoachGuide }) {
+  const bullets = (items: string[], empty: string) =>
+    items.length === 0 ? (
+      <p className="text-sm text-muted-foreground">{empty}</p>
+    ) : (
+      <ul className="list-disc pl-5 text-sm space-y-1">
+        {items.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    );
+  return (
+    <div className="space-y-8">
+      <section aria-labelledby="guide-profile" className="space-y-2">
+        <h3 id="guide-profile" className="text-lg">Profile</h3>
+        {bullets(guide.profile, "The profile appears once the Self steps are answered.")}
+      </section>
+      <section aria-labelledby="guide-key" className="space-y-4">
+        <h3 id="guide-key" className="text-lg">Key answers</h3>
+        {guide.keyAnswers.map((l) => (
+          <div key={l.lens} className="space-y-2">
+            <h4 className="font-medium">{l.title}</h4>
+            <dl className="divide-y rounded-md border">
+              {l.rows.map((r, i) => (
+                <AnswerRow key={`${l.lens}-${r.label}-${i}`} row={r} />
+              ))}
+            </dl>
+          </div>
+        ))}
+      </section>
+      <section aria-labelledby="guide-tension" className="space-y-2">
+        <h3 id="guide-tension" className="text-lg">Where the answers agree or pull apart</h3>
+        {bullets(guide.tensions, "Nothing clashes in the saved answers yet.")}
+      </section>
+      <section aria-labelledby="guide-questions" className="space-y-2">
+        <h3 id="guide-questions" className="text-lg">Questions for this session</h3>
+        <ol className="list-decimal pl-5 text-sm space-y-2">
+          {guide.questions.map((q) => (
+            <li key={q}>{q}</li>
+          ))}
+        </ol>
+      </section>
+      <section aria-labelledby="guide-commitment" className="space-y-2">
+        <h3 id="guide-commitment" className="text-lg">Commitment</h3>
+        <dl className="divide-y rounded-md border">
+          {guide.commitment.map((r, i) => (
+            <AnswerRow key={`commit-${r.label}-${i}`} row={r} />
+          ))}
+        </dl>
+      </section>
+      <details className="rounded-md border p-4 text-sm">
+        <summary className="cursor-pointer font-medium">All Momentum answers</summary>
+        <dl className="mt-3 divide-y rounded-md border">
+          {guide.allMomentum.map((r, i) => (
+            <AnswerRow key={`all-${r.label}-${i}`} row={r} />
+          ))}
+        </dl>
+      </details>
     </div>
   );
 }
@@ -137,74 +202,14 @@ function SummaryTile({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function ClarityParticipant() {
-  const { enrolmentId = "" } = useParams();
-  const [phase, setPhase] = useState<Phase>("loading");
-  const [participant, setParticipant] = useState<ParticipantRecord | null>(null);
-  const [state, setState] = useState<ClarityState | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const admin = await checkAdmin();
-        if (cancelled) return;
-        if (admin === null) return setPhase("signed-out");
-        if (!admin) return setPhase("forbidden");
-        const row = await loadParticipant(enrolmentId);
-        if (cancelled) return;
-        if (!row) return setPhase("missing");
-        const loaded = await loadParticipantState(row);
-        if (cancelled) return;
-        setParticipant(row);
-        setState(loaded);
-        setPhase("ready");
-      } catch (e) {
-        if (cancelled) return;
-        setError(e instanceof Error ? e.message : "Could not load this participant.");
-        setPhase("error");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [enrolmentId]);
-
-  if (phase === "loading") return null;
-  if (phase === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
-
-  const shell = (children: React.ReactNode) => (
-    <Layout>
-      <Helmet>
-        <title>Participant responses | Clarity Lab | Ultrashift</title>
-        <meta name="robots" content="noindex" />
-      </Helmet>
-      <section className="section-padding">
-        <div className="container-narrow space-y-8">
-          <Button asChild variant="ghost" size="sm" className="px-0 print:hidden">
-            <Link to="/clarity-lab/admin">
-              <ArrowLeft className="h-4 w-4 mr-1" /> Back to admin
-            </Link>
-          </Button>
-          {children}
-        </div>
-      </section>
-    </Layout>
-  );
-
-  if (phase === "forbidden") return shell(<p>This page is for the facilitator only.</p>);
-  if (phase === "missing") return shell(<p>No participant found for this link.</p>);
-  if (phase === "error") return shell(<p className="text-destructive">{error}</p>);
-  if (!participant || !state) return null;
-
+// The loaded participant's responses. Takes data as props, so it can be shown without a sign-in.
+export function ParticipantReady({ participant, state }: { participant: ParticipantRecord; state: ClarityState }) {
   const groups = groupProgress(state);
   const doneCount = STAGES.filter((s) => state.completed[s.key]).length;
   const currentPart = groups.find((g) => g.status !== "complete")?.group.label ?? "All parts complete";
   const hasAccount = Boolean(participant.user_id);
-  const highlights = highlightRows(state);
 
-  return shell(
+  return (
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -246,14 +251,10 @@ export default function ClarityParticipant() {
             <div>
               <h2 className="text-xl">For the one-on-one</h2>
               <p className="text-sm text-muted-foreground">
-                The answers to read first. The full set is below.
+                Built from the results and notes on this page. Read it top to bottom.
               </p>
             </div>
-            <dl className="divide-y rounded-md border">
-              {highlights.map((row, i) => (
-                <AnswerRow key={`${row.label}-${i}`} row={row} />
-              ))}
-            </dl>
+            <GuideBody guide={oneOnOneGuide(state)} />
           </CardContent>
         </Card>
       )}
@@ -321,6 +322,70 @@ export default function ClarityParticipant() {
           })}
         </section>
       )}
-    </>,
+    </>
   );
+}
+
+export default function ClarityParticipant() {
+  const { enrolmentId = "" } = useParams();
+  const [phase, setPhase] = useState<Phase>("loading");
+  const [participant, setParticipant] = useState<ParticipantRecord | null>(null);
+  const [state, setState] = useState<ClarityState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const admin = await checkAdmin();
+        if (cancelled) return;
+        if (admin === null) return setPhase("signed-out");
+        if (!admin) return setPhase("forbidden");
+        const row = await loadParticipant(enrolmentId);
+        if (cancelled) return;
+        if (!row) return setPhase("missing");
+        const loaded = await loadParticipantState(row);
+        if (cancelled) return;
+        setParticipant(row);
+        setState(loaded);
+        setPhase("ready");
+      } catch (e) {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : "Could not load this participant.");
+        setPhase("error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [enrolmentId]);
+
+  if (phase === "loading") return null;
+  if (phase === "signed-out") return <Navigate to="/clarity-lab/sign-in" replace />;
+
+  const shell = (children: React.ReactNode) => (
+    <Layout>
+      <Helmet>
+        <title>Participant responses | Clarity Lab | Ultrashift</title>
+        <meta name="robots" content="noindex" />
+      </Helmet>
+      <section className="section-padding">
+        <div className="container-narrow space-y-8">
+          <Button asChild variant="ghost" size="sm" className="px-0 print:hidden">
+            <Link to="/clarity-lab/admin">
+              <ArrowLeft className="h-4 w-4 mr-1" /> Back to admin
+            </Link>
+          </Button>
+          {children}
+        </div>
+      </section>
+    </Layout>
+  );
+
+  if (phase === "forbidden") return shell(<p>This page is for the facilitator only.</p>);
+  if (phase === "missing") return shell(<p>No participant found for this link.</p>);
+  if (phase === "error") return shell(<p className="text-destructive">{error}</p>);
+  if (!participant || !state) return null;
+
+  return shell(<ParticipantReady participant={participant} state={state} />);
 }

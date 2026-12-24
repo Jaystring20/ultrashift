@@ -11,7 +11,6 @@ import { PERSONALITY_ITEMS } from "@/lib/clarity/personalityAssessment";
 import { SNAPSHOT_ITEMS } from "@/lib/clarity/snapshotAssessment";
 import { SITUATION_ITEMS } from "@/lib/clarity/situationAssessment";
 import { STRATEGY_ITEMS } from "@/lib/clarity/strategyAssessment";
-import { MOMENTUM_EXERCISES, momentumFieldKey } from "@/lib/clarity/momentumWorksheet";
 import { MOMENTUM_ITEMS } from "@/lib/clarity/momentumAssessment";
 
 export const GUIDED_ITEMS_BY_STAGE: Record<string, AssessmentItem[]> = {
@@ -117,25 +116,25 @@ function leftoverRows(state: ClarityState, stageKey: string, covered: Set<string
     .filter((r) => r.answer !== null);
 }
 
+// One Momentum step as a row. A step not yet saved again shows the earlier worksheet answer.
+export function stepRow(state: ClarityState, stageKey: string, item: AssessmentItem): FacilitatorRow {
+  const row = guidedRow(state, stageKey, item);
+  if (row.status !== "unanswered" || item.options.length > 0) return row;
+  const earlier = text(latestValue(state, stageKey, item.id));
+  return earlier
+    ? { label: row.label, answer: earlier, note: null, kind: "written" as const, status: "answered" as const, asked: true }
+    : row;
+}
+
+// A single guided item from any stage, as a row. Null when the item is not defined.
+export function itemRow(state: ClarityState, stageKey: string, itemId: string): FacilitatorRow | null {
+  const item = (GUIDED_ITEMS_BY_STAGE[stageKey] ?? []).find((i) => i.id === itemId);
+  if (!item) return null;
+  return stageKey === "momentum" ? stepRow(state, stageKey, item) : guidedRow(state, stageKey, item);
+}
+
 export function rowsForStage(state: ClarityState, stageKey: string): FacilitatorRow[] {
-  if (stageKey === "momentum") {
-    const guided = MOMENTUM_ITEMS.map((item) => guidedRow(state, stageKey, item));
-    const earlier = MOMENTUM_EXERCISES.flatMap((ex) =>
-      ex.fields.map((f) => {
-        const key = momentumFieldKey(ex.id, f.key);
-        const answer = text(latestValue(state, stageKey, key));
-        return {
-          label: `${ex.title}: ${f.label}`,
-          answer,
-          note: null,
-          kind: "written" as const,
-          status: answer ? ("answered" as const) : ("unanswered" as const),
-          asked: true,
-        };
-      }),
-    );
-    return [...guided, ...earlier];
-  }
+  if (stageKey === "momentum") return MOMENTUM_ITEMS.map((item) => stepRow(state, stageKey, item));
 
   const items = GUIDED_ITEMS_BY_STAGE[stageKey] ?? [];
   const guided = items.map((item) => guidedRow(state, stageKey, item));
