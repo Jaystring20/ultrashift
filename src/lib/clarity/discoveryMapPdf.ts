@@ -1,13 +1,25 @@
-// Printable discovery map: the temperament ring, the headline lines, each section with its
-// choices and the person's own words, and any approved summary. Built in the browser from the
-// saved data. Black and grey only, so it prints cleanly.
+// Printable discovery map. It leads with the reading, as the page does: the meaning reading for
+// Self, Situation, Strategy and Putting it together (an approved summary when there is one,
+// otherwise the standard reading), then the Clarity Style explanation, then the temperament ring,
+// then every question with the person's choice and their own words.
+// Built in the browser from saved data. Black, grey and navy, so it prints cleanly.
 import { jsPDF } from "jspdf";
 import type { ClarityState } from "@/lib/clarity/store";
 import { NOT_EXPLORED, buildDiscoveryMap, type DiscoveryMap } from "@/lib/clarity/discoveryMap";
-import { createWriter } from "@/lib/clarity/pdfWriter";
-import { SCOPE_TITLE, fetchApprovedSummaries, type ApprovedSummary } from "@/lib/clarity/meaningSummary";
+import { createWriter, writeHeader, type Para, type PdfWriter } from "@/lib/clarity/pdfWriter";
+import { SCOPE_TITLE, type ApprovedSummary, type SummaryScope } from "@/lib/clarity/meaningSummary";
+import { STYLE_GUIDE, type PersonalStyleReading } from "@/lib/clarity/styleGuide";
+import type { MeaningReading } from "@/lib/clarity/meaningReading";
+import { loadPdfContext } from "@/lib/clarity/pdfContext";
 
-const RING_R = 34; // mm
+const RING_R = 30; // mm
+
+export interface MapPdfOptions {
+  name?: string;
+  logo?: string | null;
+  summaries?: ApprovedSummary[];
+  now?: Date;
+}
 
 // Grey level for each temperament in the ring: the most natural is darkest.
 function greyFor(map: DiscoveryMap, key: string): number {
@@ -17,15 +29,13 @@ function greyFor(map: DiscoveryMap, key: string): number {
   return 230;
 }
 
-// Draws the four-part ring as filled wedges. Each wedge is a fan of thin triangles.
+// The four-part ring as one filled polygon per part, with labels outside.
 function drawRing(doc: jsPDF, map: DiscoveryMap, cx: number, cy: number): void {
   const steps = 24;
   const pt = (deg: number): [number, number] => {
     const t = (deg * Math.PI) / 180;
     return [cx + RING_R * Math.sin(t), cy - RING_R * Math.cos(t)];
   };
-  // Each wedge is one filled polygon: centre, the arc, back to the centre. One polygon per
-  // wedge leaves no seams between the pieces.
   map.parts.forEach((part, i) => {
     const g = greyFor(map, part.key);
     doc.setFillColor(g, g, g);
@@ -33,7 +43,6 @@ function drawRing(doc: jsPDF, map: DiscoveryMap, cx: number, cy: number): void {
     const a2 = (i + 1) * 90;
     const arc: [number, number][] = [];
     for (let s = 0; s <= steps; s++) arc.push(pt(a1 + ((a2 - a1) * s) / steps));
-    // Segments are relative to the previous point. Start at the centre.
     const segs: [number, number][] = [];
     let px = cx;
     let py = cy;
@@ -46,27 +55,24 @@ function drawRing(doc: jsPDF, map: DiscoveryMap, cx: number, cy: number): void {
     doc.lines(segs, cx, cy, [1, 1], "F", true);
   });
 
-  // White dividers between the wedges, then the outline and the labels.
   doc.setDrawColor(255, 255, 255);
   doc.setLineWidth(0.8);
   for (let i = 0; i < 4; i++) {
     const [x, y] = pt(i * 90);
     doc.line(cx, cy, x, y);
   }
-  doc.setDrawColor(0, 0, 0);
+  doc.setDrawColor(24, 28, 40);
   doc.setLineWidth(0.3);
   doc.circle(cx, cy, RING_R, "S");
 
-  doc.setTextColor(0, 0, 0);
-  doc.setFont("helvetica", "normal");
+  doc.setTextColor(24, 28, 40);
   doc.setFontSize(10);
   map.parts.forEach((part, i) => {
     const t = ((i * 90 + 45) * Math.PI) / 180;
     const r = RING_R + 4;
     const x = cx + r * Math.sin(t);
     const y = cy - r * Math.cos(t);
-    const dominant = map.dominant?.key === part.key;
-    doc.setFont("helvetica", dominant ? "bold" : "normal");
+    doc.setFont("helvetica", map.dominant?.key === part.key ? "bold" : "normal");
     const align = x < cx - 4 ? "right" : x > cx + 4 ? "left" : "center";
     doc.text(part.label, x, y, { align });
   });
@@ -80,74 +86,134 @@ function temperamentLine(map: DiscoveryMap): string {
   return `Most natural: ${map.dominant.label}.${second}`;
 }
 
-export function buildDiscoveryMapPdf(
-  state: ClarityState,
-  summaries: ApprovedSummary[] = [],
-  now: Date = new Date(),
-): jsPDF {
+// One meaning reading. An approved summary for the scope replaces the standard reading.
+function writeReading(w: PdfWriter, scope: SummaryScope, reading: MeaningReading | undefined, approved: ApprovedSummary | undefined): void {
+  // Heading kept with its first line; the body may run across pages.
+  if (approved) {
+    w.block([{ text: SCOPE_TITLE[scope], size: 12, bold: true, gap: 1 }, { text: "Written from my answers, approved", size: 8, muted: true, gap: 2 }], 0);
+    w.flow([{ text: approved.body, size: 11, gap: 0 }], 5);
+    return;
+  }
+  if (!reading) return;
+  w.block([{ text: SCOPE_TITLE[scope], size: 12, bold: true, gap: 1 }, { text: "Standard reading", size: 8, muted: true, gap: 2 }], 0);
+  const paras: Para[] = [{ text: reading.headline, size: 11, gap: 2 }];
+  // Quotes come from the reading with their own quote marks already in place.
+  for (const q of reading.quotes) paras.push({ text: q, size: 10, italic: true, indent: 4, gap: 1 });
+  if (reading.gap) paras.push({ text: reading.gap, size: 9, muted: true, gap: 2 });
+  paras.push({ text: `To bring to my session: ${reading.question}`, size: 10, gap: 0 });
+  w.flow(paras, 5);
+}
+
+function writeStyle(w: PdfWriter, reading: PersonalStyleReading): void {
+  const strongest = STYLE_GUIDE[reading.strongest];
+  if (!strongest) return;
+  w.block([{ text: "What my Clarity Style means", size: 14, bold: true, gap: 2 }], 0);
+  w.block([{ text: `${strongest.name}: ${strongest.tagline}`, size: 12, bold: true, gap: 2 }, { text: reading.lead, size: 11, gap: 2 }], 2);
+  if (reading.mix) w.block([{ text: reading.mix, size: 10, muted: true, gap: 0 }], 2);
+  if (reading.dialect) {
+    w.block(
+      [
+        { text: reading.dialect.title, size: 11, bold: true, gap: 1 },
+        { text: reading.dialect.text, size: 10, gap: reading.dialect.tied ? 2 : 0 },
+        ...(reading.dialect.tied
+          ? [{ text: "Your two styles came out level, so read this as one possible leaning, not the whole picture.", size: 9, muted: true, gap: 0 }]
+          : []),
+      ],
+      4,
+    );
+  } else {
+    w.block([{ text: `A second style shows up once it gets two picks. Your reading stays on ${strongest.name} for now.`, size: 9, muted: true, gap: 0 }], 4);
+  }
+  const details: Para[] = [
+    { text: strongest.meaning, size: 10, gap: 2 },
+    { text: `In everyday life: ${strongest.inEveryday}`, size: 10, gap: 2 },
+    { text: `The trap to watch for: ${strongest.blindSpot}`, size: 10, gap: 2 },
+    { text: `What helps: ${strongest.needsFromOthers}`, size: 10, gap: 0 },
+  ];
+  w.block(details, 4);
+  if (reading.picks.length > 0) {
+    w.block([{ text: `From my answers, I chose ${reading.picks.map((p) => `"${p}"`).join(", ")}.`, size: 10, gap: 1 }], 2);
+  }
+  for (const n of reading.notes) w.block([{ text: `In my words: ${n}`, size: 10, italic: true, indent: 4, gap: 0 }], 2);
+  const others = reading.others.filter((o) => o.picks > 0);
+  for (const o of others) {
+    w.block([{ text: `${o.name} (${o.picks} ${o.picks === 1 ? "pick" : "picks"}): ${o.meaning}`, size: 9, muted: true, gap: 0 }], 2);
+  }
+}
+
+export function buildDiscoveryMapPdf(state: ClarityState, opts: MapPdfOptions = {}): jsPDF {
+  const now = opts.now ?? new Date();
   const map = buildDiscoveryMap(state);
+  const approved = new Map((opts.summaries ?? []).map((s) => [s.scope, s]));
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const w = createWriter(doc);
 
-  w.write("Ultrashift Clarity Lab", { size: 10, gap: 2 });
-  w.write("My discovery map", { size: 20, bold: true, gap: 1 });
-  w.write(
-    `Exported ${now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`,
-    { size: 9, gap: 4 },
-  );
+  writeHeader(w, {
+    logo: opts.logo ?? null,
+    name: opts.name ?? "",
+    title: "My discovery map",
+    subtitle: "Your reading first, then the answers behind it.",
+    date: now,
+  });
 
-  // The ring sits on the left, the summary text beside it when there is room, else below.
-  w.ensureSpace(RING_R * 2 + 16);
+  // 1. The reading. Self, Situation, Strategy, then Putting it together.
+  if (map.meaning) {
+    w.block([{ text: "My reading", size: 16, bold: true, gap: 2 }], 2);
+    writeReading(w, "self", map.meaning.self, approved.get("self"));
+    writeReading(w, "situation", map.meaning.situation, approved.get("situation"));
+    writeReading(w, "strategy", map.meaning.strategy, approved.get("strategy"));
+    writeReading(w, "combined", map.meaning.combined, approved.get("combined"));
+  } else {
+    // The reading appears once the stages are complete. Approved summaries still show.
+    for (const s of opts.summaries ?? []) writeReading(w, s.scope, undefined, s);
+  }
+
+  // 2. The Clarity Style explanation.
+  if (map.styleGuide) {
+    w.rule();
+    writeStyle(w, map.styleGuide);
+  }
+
+  // 3. The temperament ring and its lines.
+  // Heading and ring move to the next page together, so the heading is never left alone.
+  w.ensureSpace(RING_R * 2 + 40);
+  w.rule();
+  w.block([{ text: "My temperament", size: 14, bold: true, gap: 2 }], 2);
   const top = w.getY();
-  drawRing(doc, map, 18 + RING_R + 14, top + RING_R + 8);
-  w.setY(top + RING_R * 2 + 22);
+  drawRing(doc, map, 22 + RING_R, top + RING_R + 6);
+  w.setY(top + RING_R * 2 + 16);
+  w.block([{ text: temperamentLine(map), size: 11, bold: true, gap: 1 }], 1);
+  if (map.light.length > 0) w.block([{ text: `Also a light touch: ${map.light.map((p) => p.label).join(", ")}`, size: 9, muted: true, gap: 0 }], 2);
+  if (map.recheck) w.block([{ text: "You chose Balanced and a tendency together. Worth a second look.", size: 9, muted: true, gap: 0 }], 2);
+  for (const line of map.headlines) w.block([{ text: `• ${line}`, size: 10, gap: 0 }], 1);
+  w.advance(3);
 
-  w.write(temperamentLine(map), { size: 11, bold: true, gap: 2 });
-  if (map.parts.length > 0) {
-    const names = map.light.map((p) => p.label);
-    if (names.length > 0) w.write(`Also a light touch: ${names.join(", ")}`, { size: 9, gap: 2 });
-  }
-  if (map.recheck) {
-    w.write("You chose Balanced and a tendency together. Worth a second look.", { size: 9, gap: 2 });
-  }
-  for (const line of map.headlines) {
-    w.write(`• ${line}`, { size: 10, gap: 1 });
-  }
-  w.advance(4);
-
+  // 4. Every question, with the choice and the person's own words.
+  w.rule();
+  w.block([{ text: "My answers, question by question", size: 14, bold: true, gap: 2 }], 3);
   for (const section of map.sections) {
-    w.ensureSpace(20);
-    w.write(section.title, { size: 13, bold: true, gap: 2 });
+    w.block([{ text: section.title, size: 12, bold: true, gap: 2 }], 1);
     for (const c of section.cards) {
-      w.write(c.title, { size: 10, bold: true, gap: 1 });
+      const paras: Para[] = [{ text: c.title, size: 10, bold: true, gap: 1 }];
       if (c.explored) {
-        const text = [c.choice, c.note ? `In my own words: ${c.note}` : null].filter(Boolean).join(" · ");
-        w.write(text, { size: 11, indent: 4, gap: 3 });
+        if (c.choice) paras.push({ text: c.choice, size: 11, indent: 4, gap: c.note ? 1 : 3 });
+        if (c.note) paras.push({ text: `In my own words: ${c.note}`, size: 11, italic: true, indent: 4, gap: 3 });
       } else {
-        w.write(NOT_EXPLORED, { size: 11, indent: 4, gap: 3 });
+        paras.push({ text: NOT_EXPLORED, size: 11, muted: true, indent: 4, gap: 3 });
       }
+      w.block(paras, 2);
     }
-    w.advance(3);
+    w.advance(2);
   }
 
-  // Approved summaries only. A draft or a rejected reading is never printed.
-  if (summaries.length > 0) {
-    w.ensureSpace(20);
-    w.write("Readings from my answers (approved)", { size: 13, bold: true, gap: 2 });
-    for (const s of summaries) {
-      w.write(SCOPE_TITLE[s.scope], { size: 10, bold: true, gap: 1 });
-      w.write(s.body, { size: 11, indent: 4, gap: 3 });
-    }
-  }
-
-  w.write("Only what you have chosen or written is shown. This is a mirror, not a score.", { size: 8, gap: 0 });
+  w.finish("Ultrashift Clarity Lab · Prepared for the participant named above");
   return doc;
 }
 
-// Downloads the map. Approved summaries are included only once approved.
+// Downloads the map with the participant's name, logo and approved summaries.
 export async function downloadDiscoveryMapPdf(state: ClarityState): Promise<void> {
-  const summaries = await fetchApprovedSummaries().catch(() => [] as ApprovedSummary[]);
+  const ctx = await loadPdfContext();
   const now = new Date();
-  const doc = buildDiscoveryMapPdf(state, summaries, now);
+  const doc = buildDiscoveryMapPdf(state, { name: ctx.name, logo: ctx.logo, summaries: ctx.summaries, now });
   doc.save(`discovery-map-${now.toISOString().slice(0, 10)}.pdf`);
 }
