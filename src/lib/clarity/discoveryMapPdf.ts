@@ -192,9 +192,10 @@ export function buildDiscoveryMapPdf(state: ClarityState, opts: MapPdfOptions = 
   w.rule();
   w.block([{ text: "My answers, question by question", size: 14, bold: true, gap: 2 }], 3);
   for (const section of map.sections) {
-    w.block([{ text: section.title, size: 12, bold: true, gap: 2 }], 1);
-    for (const c of section.cards) {
-      const paras: Para[] = [{ text: c.title, size: 10, bold: true, gap: 1 }];
+    // The section heading travels with its first question, so it is never left alone at a page end.
+    section.cards.forEach((c, idx) => {
+      const paras: Para[] = idx === 0 ? [{ text: section.title, size: 12, bold: true, gap: 2 }] : [];
+      paras.push({ text: c.title, size: 10, bold: true, gap: 1 });
       if (c.explored) {
         if (c.choice) paras.push({ text: c.choice, size: 11, indent: 4, gap: c.note ? 1 : 3 });
         if (c.note) paras.push({ text: `In my own words: ${c.note}`, size: 11, italic: true, indent: 4, gap: 3 });
@@ -202,7 +203,7 @@ export function buildDiscoveryMapPdf(state: ClarityState, opts: MapPdfOptions = 
         paras.push({ text: NOT_EXPLORED, size: 11, muted: true, indent: 4, gap: 3 });
       }
       w.block(paras, 2);
-    }
+    });
     w.advance(2);
   }
 

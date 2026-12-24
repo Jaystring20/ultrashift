@@ -113,18 +113,24 @@ export function buildMomentumOutcomePdf(state: ClarityState, opts: PlanOptions =
 
   for (const part of MOMENTUM_PARTS) {
     const progress = partProgress(state, part);
-    w.block([{ text: part.title, size: 13, bold: true, gap: 0 }, { text: `${progress.done} of ${progress.total} answered`, size: 9, muted: true, gap: 3 }], 2);
-    for (const item of partItems(part)) {
-      if (ON_PLAN.includes(item.id)) continue;
+    // The part heading travels with its first question, so it is never left alone at a page end.
+    const heading: Para[] = [
+      { text: part.title, size: 13, bold: true, gap: 0 },
+      { text: `${progress.done} of ${progress.total} answered`, size: 9, muted: true, gap: 3 },
+    ];
+    const items = partItems(part).filter((item) => !ON_PLAN.includes(item.id));
+    items.forEach((item, idx) => {
       const a = momentumAnswer(state, item);
-      const paras: Para[] = [{ text: a.question, size: 10, bold: true, gap: 1 }];
+      const paras: Para[] = idx === 0 ? [...heading] : [];
+      paras.push({ text: a.question, size: 10, bold: true, gap: 1 });
       if (!a.explored) paras.push({ text: "Not answered yet", size: 11, muted: true, indent: 4, gap: 3 });
       else {
         if (a.choice) paras.push({ text: a.choice, size: 11, indent: 4, gap: a.words ? 1 : 3 });
         if (a.words) paras.push({ text: a.words, size: 11, italic: true, indent: 4, gap: 3 });
       }
       w.block(paras, 2);
-    }
+    });
+    if (items.length === 0) w.block(heading, 2);
     w.advance(3);
   }
 
