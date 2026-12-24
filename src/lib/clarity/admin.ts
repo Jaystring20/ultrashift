@@ -1,7 +1,7 @@
 // Admin (lead facilitator) data access for Clarity Lab.
 //
 // Reads and inserts go straight to Supabase under RLS (see
-// supabase/migrations/0002_admin_and_enrolments.sql and 0003_pricing_promos_registrations.sql).
+// supabase/migrations/0002_admin_and_enrolments.sql and 20261222061647_pricing_promos_registrations.sql).
 // Confirming payment goes through the confirm-enrolment Edge Function, because it needs
 // the service role. Promo codes and cohort moves go through database functions that
 // check admin status and apply their rules in one step.

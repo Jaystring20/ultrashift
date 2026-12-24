@@ -1,5 +1,5 @@
 // Badges a participant has earned. Badges are awarded by the database (see
-// supabase/migrations/0009_badges.sql); this module only reads them.
+// supabase/migrations/20261222213349_badges.sql); this module only reads them.
 
 import { supabase } from "@/lib/supabase";
 
