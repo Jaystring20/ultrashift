@@ -292,6 +292,11 @@ function StyleGuideBlock({ reading }: { reading: PersonalStyleReading }) {
         </h2>
         <p className="text-sm">{reading.lead}</p>
         {reading.mix && <p className="text-sm text-muted-foreground">{reading.mix}</p>}
+        {!reading.dialect && (
+          <p className="rounded-md bg-muted/60 p-3 text-xs text-muted-foreground">
+            You do not have a dialect yet. A dialect shows up when a second style gets at least two picks, so your reading stays on {STYLE_GUIDE[reading.strongest].name} for now.
+          </p>
+        )}
         {reading.dialect && (
           <div className="rounded-md border p-3 space-y-1">
             <p className="text-sm font-medium">{reading.dialect.title}</p>
