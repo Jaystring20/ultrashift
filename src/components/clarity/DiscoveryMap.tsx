@@ -1,3 +1,5 @@
+import { STYLE_GUIDE, STYLE_GUIDE_CREDIT, type PersonalStyleReading, type StyleGuideEntry } from "@/lib/clarity/styleGuide";
+import { STYLE_ITEMS } from "@/lib/clarity/personalityAssessment";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -207,6 +209,8 @@ export function DiscoveryMap({ map }: Props) {
         </p>
       </section>
 
+      {map.styleGuide && <StyleGuideBlock reading={map.styleGuide} />}
+
       {map.sections.map((section) => (
         <section key={section.id} aria-labelledby={`section-${section.id}`}>
           <h2 id={`section-${section.id}`} className="text-lg font-semibold mb-3">
@@ -252,5 +256,86 @@ export function DiscoveryMap({ map }: Props) {
         test, and it is not affiliated with The Myers-Briggs Company or Wiley.
       </p>
     </div>
+  );
+}
+
+type StyleEntryText = Pick<StyleGuideEntry, "meaning" | "inEveryday" | "peopleLikeThis" | "needsFromOthers" | "blindSpot" | "discPointer">;
+
+function StyleGuideEntryText({ entry }: { entry: StyleEntryText }) {
+  const rows: { label: string; text: string }[] = [
+    { label: "What it means", text: entry.meaning },
+    { label: "In everyday life", text: entry.inEveryday },
+    { label: "Who tends to have it", text: entry.peopleLikeThis },
+    { label: "What helps people with it", text: entry.needsFromOthers },
+    { label: "A common trap", text: entry.blindSpot },
+    { label: "If you know DISC", text: entry.discPointer },
+  ];
+  return (
+    <dl className="space-y-2 text-sm">
+      {rows.map((r) => (
+        <div key={r.label}>
+          <dt className="font-medium">{r.label}</dt>
+          <dd className="text-muted-foreground">{r.text}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function StyleGuideBlock({ reading }: { reading: PersonalStyleReading }) {
+  const strongest = STYLE_GUIDE[reading.strongest];
+  return (
+    <section aria-labelledby="style-guide-heading" className="rounded-lg border bg-card p-4 space-y-5">
+      <div className="space-y-2">
+        <h2 id="style-guide-heading" className="text-base font-semibold">
+          What your Clarity Style means
+        </h2>
+        <p className="text-sm">{reading.lead}</p>
+        {reading.mix && <p className="text-sm text-muted-foreground">{reading.mix}</p>}
+      </div>
+
+      {(reading.picks.length > 0 || reading.notes.length > 0) && (
+        <div className="space-y-2 text-sm">
+          <p className="font-medium">From your own answers</p>
+          {reading.picks.length > 0 && (
+            <p className="text-muted-foreground">
+              You chose {reading.picks.map((p) => `“${p}”`).join(", ")}.
+            </p>
+          )}
+          {reading.notes.map((n) => (
+            <p key={n} className="whitespace-pre-wrap rounded bg-muted/60 p-2 text-muted-foreground">
+              In your words: {n}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium">{strongest.name}: {strongest.tagline}</p>
+        <StyleGuideEntryText entry={strongest} />
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-sm font-medium">The other styles</p>
+        {reading.others.map((o) => {
+          const entry = STYLE_GUIDE[o.key];
+          return (
+            <details key={o.key} className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm font-medium min-h-[44px] flex items-center">
+                {entry.name}: {entry.tagline}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  {o.picks === 0 ? "not in your picks" : `${o.picks} of ${STYLE_ITEMS.length}`}
+                </span>
+              </summary>
+              <div className="pt-3">
+                <StyleGuideEntryText entry={entry} />
+              </div>
+            </details>
+          );
+        })}
+      </div>
+
+      <p className="text-xs text-muted-foreground">{STYLE_GUIDE_CREDIT}</p>
+    </section>
   );
 }
