@@ -31,7 +31,7 @@ export function AiConnectionView({ busy, results, error, onRun }: AiConnectionVi
           <ol className="space-y-3 list-decimal pl-5">
             {results.map((r) => (
               <li key={r.name} className="text-sm">
-                <span className="font-medium">{r.name}:</span> {diagnosisLine(r)}
+                <span className="font-medium">{r.name}</span> <span className="text-muted-foreground">(model: {r.model})</span>: {diagnosisLine(r)}
               </li>
             ))}
           </ol>

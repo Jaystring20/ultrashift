@@ -273,12 +273,12 @@ Deno.serve(async (req) => {
     const user = { role: "user", content: "Reply with OK." };
     const system = { role: "system", content: "You are a test. Reply with OK." };
     const variants: { name: string; body: Record<string, unknown> }[] = [
-      { name: "Claude Haiku, as the app sends it", body: { model: MODEL, max_tokens: 300, messages: [system, user] } },
-      { name: "Claude Haiku, no output limit", body: { model: MODEL, messages: [system, user] } },
-      { name: "Claude Haiku, minimal (one message)", body: { model: MODEL, messages: [user] } },
-      { name: "Claude Sonnet, as the app sends it", body: { model: MODEL_COMBINED, max_tokens: 1800, messages: [system, user] } },
-      { name: "GPT-5 nano, minimal (one message)", body: { model: "gpt-5-nano", messages: [user] } },
-      { name: "GPT-5 nano, as the app sends it", body: { model: "gpt-5-nano", max_tokens: 300, messages: [system, user] } },
+      { name: "Short summaries, as the app sends it", body: { model: MODEL, max_tokens: 300, messages: [system, user] } },
+      { name: "Short summaries, no output limit", body: { model: MODEL, messages: [system, user] } },
+      { name: "Short summaries, minimal (one message)", body: { model: MODEL, messages: [user] } },
+      { name: "Combined profile, as the app sends it", body: { model: MODEL_COMBINED, max_tokens: 1800, messages: [system, user] } },
+      { name: "Fixed test model, minimal (one message)", body: { model: "gpt-5-nano", messages: [user] } },
+      { name: "Fixed test model, as the app sends it", body: { model: "gpt-5-nano", max_tokens: 300, messages: [system, user] } },
     ];
     const results = [];
     for (const v of variants) {
@@ -289,9 +289,9 @@ Deno.serve(async (req) => {
           body: JSON.stringify(v.body),
         });
         const t = await res.text();
-        results.push({ name: v.name, status: res.status, message: t.slice(0, 160) });
+        results.push({ name: v.name, model: String(v.body.model), status: res.status, message: t.slice(0, 160) });
       } catch (e) {
-        results.push({ name: v.name, status: 0, message: e instanceof Error ? e.message.slice(0, 160) : "error" });
+        results.push({ name: v.name, model: String(v.body.model), status: 0, message: e instanceof Error ? e.message.slice(0, 160) : "error" });
       }
     }
     return json({ results }, 200, cors);
