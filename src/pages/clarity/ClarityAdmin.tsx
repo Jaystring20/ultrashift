@@ -51,6 +51,7 @@ const promoSchema = z
     maxUses: z.coerce.number().int().positive().optional(),
     cohortId: z.string().optional(),
     showOnListing: z.boolean().optional(),
+    label: z.string().trim().max(80).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.kind !== "fixed" && !(v.percentOff && v.percentOff > 0 && v.percentOff <= 100)) {
@@ -94,7 +95,7 @@ export default function ClarityAdmin() {
 
   const promoForm = useForm<PromoValues>({
     resolver: zodResolver(promoSchema),
-    defaultValues: { code: "", kind: "percent", percentOff: undefined, fixedOff: undefined, expiresAt: "", maxUses: undefined, cohortId: "", showOnListing: false },
+    defaultValues: { code: "", kind: "percent", percentOff: undefined, fixedOff: undefined, expiresAt: "", maxUses: undefined, cohortId: "", showOnListing: false, label: "" },
   });
 
   const reload = useCallback(async () => {
@@ -206,6 +207,7 @@ export default function ClarityAdmin() {
         maxUses: values.maxUses,
         cohortId: values.cohortId,
         showOnListing: values.showOnListing,
+        label: values.label,
       });
       promoForm.reset({ ...values, code: "", percentOff: undefined, fixedOff: undefined, maxUses: undefined });
       await reload();
@@ -422,6 +424,10 @@ export default function ClarityAdmin() {
                         ))}
                       </select>
                     </div>
+                    <div className="space-y-2 sm:col-span-3">
+                      <Label htmlFor="promo-label">Group label (optional, for your records, e.g. "Diaspora partners")</Label>
+                      <Input id="promo-label" placeholder="Group name" {...promoForm.register("label")} />
+                    </div>
                     <div className="flex items-center gap-2 sm:col-span-3">
                       <input id="promo-listing" type="checkbox" className="h-4 w-4" {...promoForm.register("showOnListing")} />
                       <Label htmlFor="promo-listing">Show this code's price on the public programme page (the code itself is never shown)</Label>
@@ -442,7 +448,10 @@ export default function ClarityAdmin() {
                         <div key={p.id} className="py-3 space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
-                              <p className="font-semibold">{p.code}</p>
+                              <p className="font-semibold">
+                                {p.code}
+                                {p.label ? <span className="ml-2 text-sm font-normal text-muted-foreground">({p.label})</span> : null}
+                              </p>
                               <p className="text-sm text-muted-foreground">
                                 {describePromo(p)} · used {p.uses}
                                 {p.max_uses != null ? ` of ${p.max_uses}` : " · no use limit"}
@@ -716,6 +725,7 @@ function PromoEditor({
   const [expires, setExpires] = useState(promo.expires_at ? promo.expires_at.slice(0, 10) : "");
   const [maxUses, setMaxUses] = useState(promo.max_uses != null ? String(promo.max_uses) : "");
   const [listing, setListing] = useState(promo.show_on_listing);
+  const [label, setLabel] = useState(promo.label ?? "");
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
@@ -726,7 +736,7 @@ function PromoEditor({
         onError("The use limit must be a whole number of at least 1, or left empty for no limit.");
         return;
       }
-      await updatePromo({ id: promo.id, expiresAt: expires, maxUses: limit, showOnListing: listing });
+      await updatePromo({ id: promo.id, expiresAt: expires, maxUses: limit, showOnListing: listing, label });
       await onSaved();
     } catch (e) {
       onError(friendlyError(e));
@@ -744,6 +754,10 @@ function PromoEditor({
       <div className="space-y-2">
         <Label htmlFor={`edit-max-${promo.id}`}>Use limit (optional)</Label>
         <Input id={`edit-max-${promo.id}`} type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`edit-label-${promo.id}`}>Group label (optional)</Label>
+        <Input id={`edit-label-${promo.id}`} value={label} onChange={(e) => setLabel(e.target.value)} />
       </div>
       <div className="flex items-center gap-2 self-end">
         <input id={`edit-listing-${promo.id}`} type="checkbox" className="h-4 w-4" checked={listing} onChange={(e) => setListing(e.target.checked)} />

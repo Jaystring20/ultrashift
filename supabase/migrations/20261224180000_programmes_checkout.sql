@@ -301,7 +301,8 @@ alter table public.cohorts
   add column if not exists image_path text;
 
 alter table public.promo_codes
-  add column if not exists show_on_listing boolean not null default false;
+  add column if not exists show_on_listing boolean not null default false,
+  add column if not exists label text check (label is null or char_length(label) <= 80);
 
 insert into storage.buckets (id, name, public)
 values ('programme-images', 'programme-images', true)
@@ -485,13 +486,16 @@ $$;
 revoke all on function public.public_register(uuid, text, text, text, text) from public, anon, authenticated;
 grant execute on function public.public_register(uuid, text, text, text, text) to service_role;
 
--- Admin edit of a code's end date, use limit and listing visibility. Earlier registrations
--- keep the discount they already received: it is stored on each enrolment, not recalculated.
+-- Admin edit of a code's label, end date, use limit and listing visibility. Earlier
+-- registrations keep the discount they already received: it is stored on each enrolment.
+drop function if exists public.admin_update_promo(uuid, timestamptz, integer, boolean);
+
 create or replace function public.admin_update_promo(
   p_id uuid,
   p_expires_at timestamptz,
   p_max_uses integer,
-  p_show_on_listing boolean
+  p_show_on_listing boolean,
+  p_label text
 )
 returns void
 language plpgsql
@@ -504,18 +508,19 @@ begin
   if not public.is_clarity_admin() then raise exception 'Not authorised'; end if;
   select uses into v_uses from public.promo_codes where id = p_id;
   if not found then raise exception 'Code not found'; end if;
+  if p_max_uses is not null and p_max_uses < 1 then raise exception 'The limit must be at least 1'; end if;
   if p_max_uses is not null and p_max_uses < v_uses then
     raise exception 'This code has already been used % times, so the limit cannot be below that', v_uses;
   end if;
-  if p_max_uses is not null and p_max_uses < 1 then raise exception 'The limit must be at least 1'; end if;
 
   update public.promo_codes
      set expires_at = p_expires_at,
          max_uses = p_max_uses,
-         show_on_listing = coalesce(p_show_on_listing, show_on_listing)
+         show_on_listing = coalesce(p_show_on_listing, show_on_listing),
+         label = nullif(trim(coalesce(p_label, '')), '')
    where id = p_id;
 end;
 $$;
 
-revoke all on function public.admin_update_promo(uuid, timestamptz, integer, boolean) from public, anon;
-grant execute on function public.admin_update_promo(uuid, timestamptz, integer, boolean) to authenticated;
+revoke all on function public.admin_update_promo(uuid, timestamptz, integer, boolean, text) from public, anon;
+grant execute on function public.admin_update_promo(uuid, timestamptz, integer, boolean, text) to authenticated;

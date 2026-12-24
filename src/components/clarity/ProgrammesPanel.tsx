@@ -16,13 +16,13 @@ const schema = z.object({
   name: z.string().trim().min(3, "At least 3 characters").max(120),
   description: z.string().trim().max(1000).optional(),
   startsOn: z.string().optional(),
-  price: z.coerce.number().int().min(0, "Enter a price of zero or more"),
+  price: z.coerce.number({ invalid_type_error: "Enter the price" }).int().min(1, "Enter the price"),
   listFee: z.coerce.number().int().min(0).optional(),
   published: z.boolean(),
 });
 type Values = z.infer<typeof schema>;
 
-const EMPTY: Values = { name: "", description: "", startsOn: "", price: 65000, listFee: undefined, published: false };
+const EMPTY: Values = { name: "", description: "", startsOn: "", price: 0, listFee: undefined, published: false };
 
 interface Props {
   programmes: CohortRow[];

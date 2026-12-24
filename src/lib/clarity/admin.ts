@@ -66,6 +66,7 @@ export interface PromoRow {
   cohort_id: string | null;
   active: boolean;
   show_on_listing: boolean;
+  label: string | null;
 }
 
 // null when nobody is signed in; otherwise whether the signed-in user is an admin.
@@ -101,7 +102,7 @@ export async function loadAdminData(): Promise<{
       .order("created_at", { ascending: false }),
     supabase
       .from("promo_codes")
-      .select("id, code, kind, percent_off, fixed_off_ngn, expires_at, max_uses, uses, cohort_id, active, show_on_listing")
+      .select("id, code, kind, percent_off, fixed_off_ngn, expires_at, max_uses, uses, cohort_id, active, show_on_listing, label")
       .order("created_at", { ascending: false }),
   ]);
   if (cohortsRes.error) throw cohortsRes.error;
@@ -161,6 +162,7 @@ export interface NewPromo {
   maxUses?: number;
   cohortId?: string;
   showOnListing?: boolean;
+  label?: string;
 }
 
 export async function createPromo(input: NewPromo): Promise<void> {
@@ -173,6 +175,7 @@ export async function createPromo(input: NewPromo): Promise<void> {
     max_uses: input.maxUses ?? null,
     cohort_id: input.cohortId || null,
     show_on_listing: input.showOnListing ?? false,
+    label: input.label?.trim() || null,
   });
   if (error) throw error;
 }
@@ -313,12 +316,14 @@ export async function updatePromo(input: {
   expiresAt?: string; // yyyy-mm-dd, end of that day in Lagos time; empty for no end date
   maxUses?: number | null;
   showOnListing: boolean;
+  label?: string;
 }): Promise<void> {
   const { error } = await supabase.rpc("admin_update_promo", {
     p_id: input.id,
     p_expires_at: input.expiresAt ? new Date(`${input.expiresAt}T23:59:59+01:00`).toISOString() : null,
     p_max_uses: input.maxUses ?? null,
     p_show_on_listing: input.showOnListing,
+    p_label: input.label?.trim() || null,
   });
   if (error) throw error;
 }
