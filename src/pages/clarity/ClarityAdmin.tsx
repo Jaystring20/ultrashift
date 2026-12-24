@@ -49,6 +49,7 @@ const promoSchema = z
     expiresAt: z.string().optional(),
     maxUses: z.coerce.number().int().positive().optional(),
     cohortId: z.string().optional(),
+    showOnListing: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.kind !== "fixed" && !(v.percentOff && v.percentOff > 0 && v.percentOff <= 100)) {
@@ -92,7 +93,7 @@ export default function ClarityAdmin() {
 
   const promoForm = useForm<PromoValues>({
     resolver: zodResolver(promoSchema),
-    defaultValues: { code: "", kind: "percent", percentOff: undefined, fixedOff: undefined, expiresAt: "", maxUses: undefined, cohortId: "" },
+    defaultValues: { code: "", kind: "percent", percentOff: undefined, fixedOff: undefined, expiresAt: "", maxUses: undefined, cohortId: "", showOnListing: false },
   });
 
   const reload = useCallback(async () => {
@@ -203,6 +204,7 @@ export default function ClarityAdmin() {
         expiresAt: values.expiresAt,
         maxUses: values.maxUses,
         cohortId: values.cohortId,
+        showOnListing: values.showOnListing,
       });
       promoForm.reset({ ...values, code: "", percentOff: undefined, fixedOff: undefined, maxUses: undefined });
       await reload();
@@ -399,19 +401,23 @@ export default function ClarityAdmin() {
                       <Input id="promo-max" type="number" min={1} {...promoForm.register("maxUses")} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="promo-cohort">Only for cohort (optional)</Label>
+                      <Label htmlFor="promo-cohort">Only for programme (optional)</Label>
                       <select
                         id="promo-cohort"
                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         {...promoForm.register("cohortId")}
                       >
-                        <option value="">Any cohort</option>
+                        <option value="">Any programme</option>
                         {cohorts.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.name}
                           </option>
                         ))}
                       </select>
+                    </div>
+                    <div className="flex items-center gap-2 sm:col-span-3">
+                      <input id="promo-listing" type="checkbox" className="h-4 w-4" {...promoForm.register("showOnListing")} />
+                      <Label htmlFor="promo-listing">Show this code's price on the public programme page (the code itself is never shown)</Label>
                     </div>
                     <div className="sm:col-span-3">
                       <Button type="submit" disabled={promoForm.formState.isSubmitting}>

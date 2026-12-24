@@ -286,3 +286,106 @@ grant execute on function public.checkout_for_token(uuid) to anon, authenticated
 
 revoke all on function public.apply_checkout_code(uuid, text) from public;
 grant execute on function public.apply_checkout_code(uuid, text) to anon, authenticated;
+
+-- Programme image and public listing.
+--
+-- The listing shows each published programme at its full fee, with the price a valid
+-- code gives crossed out. Only codes marked show_on_listing are advertised, and the code
+-- text is never returned. Urgency (end date and places left) comes from the code, and is
+-- shown only when the admin has set it.
+
+alter table public.cohorts
+  add column if not exists image_path text;
+
+alter table public.promo_codes
+  add column if not exists show_on_listing boolean not null default false;
+
+insert into storage.buckets (id, name, public)
+values ('programme-images', 'programme-images', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists programme_images_admin_insert on storage.objects;
+create policy programme_images_admin_insert on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'programme-images' and public.is_clarity_admin());
+
+drop policy if exists programme_images_admin_update on storage.objects;
+create policy programme_images_admin_update on storage.objects
+  for update to authenticated
+  using (bucket_id = 'programme-images' and public.is_clarity_admin())
+  with check (bucket_id = 'programme-images' and public.is_clarity_admin());
+
+drop policy if exists programme_images_admin_delete on storage.objects;
+create policy programme_images_admin_delete on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'programme-images' and public.is_clarity_admin());
+
+create or replace function public.admin_set_programme_image(p_id uuid, p_path text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_clarity_admin() then raise exception 'Not authorised'; end if;
+  if p_path is not null and (p_path !~ '^[A-Za-z0-9_-][A-Za-z0-9/_.-]{0,199}$' or p_path like '%..%') then
+    raise exception 'That image path is not valid';
+  end if;
+  update public.cohorts set image_path = p_path where id = p_id and name <> 'Registrations';
+  if not found then raise exception 'Programme not found'; end if;
+end;
+$$;
+
+-- Public listing: published programmes only. Shows the best advertised code price, with its
+-- end date and places left when the admin has set them. Never returns a code.
+create or replace function public.public_programmes()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(jsonb_agg(row_to_json(p)::jsonb order by p.starts_on nulls last, p.name), '[]'::jsonb)
+  from (
+    select
+      c.id,
+      c.name,
+      c.description,
+      c.starts_on,
+      coalesce(c.list_fee_ngn, c.price_ngn) as full_fee,
+      c.price_ngn as price,
+      c.image_path,
+      offer.code_price,
+      offer.ends_on,
+      offer.places_left
+    from public.cohorts c
+    left join lateral (
+      select
+        greatest(
+          c.price_ngn - least(
+            c.price_ngn,
+            (case when pc.kind in ('percent', 'both') then round(c.price_ngn * pc.percent_off / 100) else 0 end)
+            + (case when pc.kind in ('fixed', 'both') then pc.fixed_off_ngn else 0 end)
+          ),
+          0
+        )::integer as code_price,
+        pc.expires_at::date as ends_on,
+        case when pc.max_uses is null then null else pc.max_uses - pc.uses end as places_left
+      from public.promo_codes pc
+      where pc.show_on_listing
+        and pc.active
+        and (pc.expires_at is null or pc.expires_at > now())
+        and (pc.max_uses is null or pc.uses < pc.max_uses)
+        and (pc.cohort_id is null or pc.cohort_id = c.id)
+      order by code_price asc
+      limit 1
+    ) offer on true
+    where c.published and c.name <> 'Registrations'
+  ) p;
+$$;
+
+revoke all on function public.admin_set_programme_image(uuid, text) from public, anon;
+grant execute on function public.admin_set_programme_image(uuid, text) to authenticated;
+
+revoke all on function public.public_programmes() from public;
+grant execute on function public.public_programmes() to anon, authenticated;

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { type CohortRow, friendlyError, saveProgramme } from "@/lib/clarity/admin";
+import { type CohortRow, friendlyError, programmeImageUrl, saveProgramme, uploadProgrammeImage } from "@/lib/clarity/admin";
 import { naira } from "@/lib/clarity/settings";
 
 const schema = z.object({
@@ -33,6 +33,7 @@ export function ProgrammesPanel({ programmes, onSaved }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
 
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: EMPTY });
 
@@ -81,6 +82,23 @@ export function ProgrammesPanel({ programmes, onSaved }: Props) {
   };
 
   const visible = programmes.filter((p) => p.name !== "Registrations");
+  const editing = visible.find((p) => p.id === editingId) ?? null;
+
+  const onImage = async (file: File | null) => {
+    if (!file || !editingId) return;
+    setImageBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await uploadProgrammeImage(editingId, file);
+      setMessage("Image saved. It shows on the programme page.");
+      await onSaved();
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setImageBusy(false);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -108,6 +126,27 @@ export function ProgrammesPanel({ programmes, onSaved }: Props) {
         <h2 id="programme-form-heading" className="mb-4 text-xl">
           {editingId ? "Edit programme" : "Add a programme"}
         </h2>
+        {editing && (
+          <div className="mb-6 space-y-2">
+            <Label htmlFor="prog-image">Programme image (JPG, PNG or WebP)</Label>
+            {programmeImageUrl(editing.image_path) && (
+              <img
+                src={programmeImageUrl(editing.image_path) ?? undefined}
+                alt=""
+                className="h-40 w-full max-w-md rounded-md border object-cover"
+              />
+            )}
+            <Input
+              id="prog-image"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={imageBusy}
+              onChange={(e) => onImage(e.target.files?.[0] ?? null)}
+            />
+            <p className="text-sm text-muted-foreground">{imageBusy ? "Uploading…" : "Choose a new file to replace the image."}</p>
+          </div>
+        )}
+        {!editing && <p className="mb-6 text-sm text-muted-foreground">Save the programme first, then you can add its image.</p>}
         <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-4 sm:grid-cols-2" noValidate>
           <div className="space-y-2 sm:col-span-2">
             <Label htmlFor="prog-name">Programme name</Label>

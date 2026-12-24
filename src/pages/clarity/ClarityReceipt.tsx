@@ -137,6 +137,12 @@ export default function ClarityReceipt() {
                         <dd>−{naira(checkout.discount)}</dd>
                       </div>
                     )}
+                    {checkout.discount > 0 && (
+                      <div className="flex justify-between font-medium">
+                        <dt>You save</dt>
+                        <dd>{naira(checkout.discount)}</dd>
+                      </div>
+                    )}
                     <div className="flex justify-between text-base font-semibold">
                       <dt>You pay</dt>
                       <dd>{naira(checkout.amountDue)}</dd>

@@ -19,6 +19,7 @@ export interface CohortRow {
   description: string | null;
   starts_on: string | null;
   published: boolean;
+  image_path: string | null;
 }
 
 export interface EnrolmentRow {
@@ -64,6 +65,7 @@ export interface PromoRow {
   uses: number;
   cohort_id: string | null;
   active: boolean;
+  show_on_listing: boolean;
 }
 
 // null when nobody is signed in; otherwise whether the signed-in user is an admin.
@@ -91,7 +93,7 @@ export async function loadAdminData(): Promise<{
   const [cohortsRes, enrolmentsRes, promosRes] = await Promise.all([
     supabase
       .from("cohorts")
-      .select("id, name, price_ngn, list_fee_ngn, description, starts_on, published")
+      .select("id, name, price_ngn, list_fee_ngn, description, starts_on, published, image_path")
       .order("created_at", { ascending: true }),
     supabase
       .from("enrolments")
@@ -99,7 +101,7 @@ export async function loadAdminData(): Promise<{
       .order("created_at", { ascending: false }),
     supabase
       .from("promo_codes")
-      .select("id, code, kind, percent_off, fixed_off_ngn, expires_at, max_uses, uses, cohort_id, active")
+      .select("id, code, kind, percent_off, fixed_off_ngn, expires_at, max_uses, uses, cohort_id, active, show_on_listing")
       .order("created_at", { ascending: false }),
   ]);
   if (cohortsRes.error) throw cohortsRes.error;
@@ -158,6 +160,7 @@ export interface NewPromo {
   expiresAt?: string; // yyyy-mm-dd, end of that day in Lagos time. Optional: no end date if empty.
   maxUses?: number;
   cohortId?: string;
+  showOnListing?: boolean;
 }
 
 export async function createPromo(input: NewPromo): Promise<void> {
@@ -169,6 +172,7 @@ export async function createPromo(input: NewPromo): Promise<void> {
     expires_at: input.expiresAt ? new Date(`${input.expiresAt}T23:59:59+01:00`).toISOString() : null,
     max_uses: input.maxUses ?? null,
     cohort_id: input.cohortId || null,
+    show_on_listing: input.showOnListing ?? false,
   });
   if (error) throw error;
 }
@@ -261,4 +265,42 @@ export async function applyCheckoutCode(token: string, code: string): Promise<Ch
   const { data, error } = await supabase.rpc("apply_checkout_code", { p_token: token, p_code: code });
   if (error) throw error;
   return data as CheckoutInfo | null;
+}
+
+// Programme image: uploaded to the public programme-images bucket by an admin, then the
+// path is saved on the programme. Replacing it leaves the old file in place.
+export async function uploadProgrammeImage(programmeId: string, file: File): Promise<void> {
+  const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${programmeId}/${Date.now()}.${ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from("programme-images")
+    .upload(path, file, { contentType: file.type || undefined, upsert: false });
+  if (uploadError) throw uploadError;
+  const { error } = await supabase.rpc("admin_set_programme_image", { p_id: programmeId, p_path: path });
+  if (error) throw error;
+}
+
+export function programmeImageUrl(path: string | null): string | null {
+  if (!path) return null;
+  return supabase.storage.from("programme-images").getPublicUrl(path).data.publicUrl;
+}
+
+// Public listing. Codes are never returned; see public_programmes() in the migration.
+export interface PublicProgramme {
+  id: string;
+  name: string;
+  description: string | null;
+  starts_on: string | null;
+  full_fee: number;
+  price: number;
+  image_path: string | null;
+  code_price: number | null;
+  ends_on: string | null;
+  places_left: number | null;
+}
+
+export async function loadPublicProgrammes(): Promise<PublicProgramme[]> {
+  const { data, error } = await supabase.rpc("public_programmes");
+  if (error) throw error;
+  return (data as PublicProgramme[]) ?? [];
 }
