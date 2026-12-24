@@ -56,7 +56,7 @@ export default function ClarityMomentum() {
       stageKey={MOMENTUM_STAGE_KEY}
       items={MOMENTUM_ITEMS}
       inlineGuide
-      intro="Clarity is the foundation. Momentum is the outcome. Six short questions turn what you now understand into one next move. Skip or Not sure is always available, and your answers save as you go."
+      intro="Clarity is the foundation. Momentum is the outcome. Six short questions turn what you now understand into one next move."
       progressLabel="Momentum"
       finishLabel="Finish Clarity to Momentum"
       durationLabel="About 5 minutes"
