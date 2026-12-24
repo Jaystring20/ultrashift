@@ -23,7 +23,7 @@ const schema = z.object({
 });
 type Values = z.infer<typeof schema>;
 
-type Result = { status: "created"; checkoutUrl: string } | { status: "check_email" } | null;
+type Result = { status: "created"; checkoutUrl: string } | { status: "check_email" } | { status: "contact" } | null;
 
 // Register for a programme from its page. A new registration gets its checkout link on
 // screen; an email that is already registered is told to check its inbox, and nothing about
@@ -76,8 +76,10 @@ export default function ClarityRegister() {
       }
       if (body.status === "created" && body.checkoutUrl) {
         setResult({ status: "created", checkoutUrl: body.checkoutUrl });
-      } else {
+      } else if (body.status === "check_email") {
         setResult({ status: "check_email" });
+      } else {
+        setResult({ status: "contact" });
       }
     } catch {
       setSubmitError("Could not register. Check your connection and try again.");
@@ -124,7 +126,20 @@ export default function ClarityRegister() {
                     <Button asChild className="w-full">
                       <a href={result.checkoutUrl}>Continue to checkout</a>
                     </Button>
-                    <p className="text-sm text-muted-foreground">We have also emailed you this link.</p>
+                  </CardContent>
+                </Card>
+              )}
+
+              {result?.status === "contact" && (
+                <Card>
+                  <CardContent className="p-6 space-y-3">
+                    <p>
+                      Your place is saved. To get your checkout link, contact Ultrashift Limited using the details on
+                      this site, and quote the email you registered with. We will send your link.
+                    </p>
+                    <p className="text-sm">
+                      <Link to="/clarity-lab/programmes" className="underline">Back to programmes</Link>
+                    </p>
                   </CardContent>
                 </Card>
               )}
@@ -134,7 +149,8 @@ export default function ClarityRegister() {
                   <CardContent className="p-6 space-y-3">
                     <p>
                       If this email is new, your checkout link is on its way. Check your inbox. If you do not see it
-                      within a few minutes, check your spam folder.
+                      within a few minutes, check your spam folder. If you have not received it, contact Ultrashift
+                      Limited using the details on this site.
                     </p>
                     <p className="text-sm">
                       <Link to="/clarity-lab/programmes" className="underline">Back to programmes</Link>

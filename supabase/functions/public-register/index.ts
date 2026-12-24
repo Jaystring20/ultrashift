@@ -6,8 +6,11 @@
 // Protections:
 //   - A hidden "website" field. Bots that fill it get a fake success and nothing is stored.
 //   - Rate limit per hashed IP address, enforced in the database (10 an hour).
-//   - The checkout link is shown on screen only for a new registration. For an email that is
-//     already registered, nothing is revealed: the link is emailed to that address instead.
+//   - Until email is configured (RESEND_API_KEY and RECEIPT_FROM_EMAIL), no checkout link is
+//     shown on screen, because anyone could then take another person's link by typing their
+//     email. The response is 'contact' and the team sends the link by hand from admin.
+//   - Once email is configured: a new registration gets its link on screen and by email; an
+//     email that is already registered is sent the link by email only, nothing is shown.
 //
 // Environment:
 //   CLARITY_ALLOWED_ORIGINS  comma-separated site origins. The first entry is the default.
@@ -110,14 +113,20 @@ Deno.serve(async (req) => {
 
   const result = data as { status: "created" | "existing"; token: string };
   const checkoutUrl = `${siteOrigin}/clarity-lab/receipt?token=${encodeURIComponent(result.token)}`;
+  const emailReady = Boolean(Deno.env.get("RESEND_API_KEY") && Deno.env.get("RECEIPT_FROM_EMAIL"));
+
+  if (!emailReady) {
+    // No way to deliver a link safely yet. The place is saved; the team sends the link.
+    return json({ ok: true, status: "contact" }, 200, cors);
+  }
 
   if (result.status === "existing") {
     // Email the link to the address already registered. Reveal nothing on screen.
     const html = `<p>You already have a place in this programme. Here is your checkout link:</p>
 <p><a href="${escapeHtml(checkoutUrl)}">${escapeHtml(checkoutUrl)}</a></p>
 <p>Clarity Lab, Ultrashift Limited</p>`;
-    await sendEmail(email.toLowerCase(), "Your Clarity Lab checkout link", html);
-    return json({ ok: true, status: "check_email" }, 200, cors);
+    const sent = await sendEmail(email.toLowerCase(), "Your Clarity Lab checkout link", html);
+    return json({ ok: true, status: sent ? "check_email" : "contact" }, 200, cors);
   }
 
   // New registration: the link is shown on screen, and also emailed (best effort).

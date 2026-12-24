@@ -616,7 +616,7 @@ function EnrolmentCard({
             </Badge>
             {pending && (
               <Button size="sm" variant="outline" onClick={copyLink}>
-                Copy receipt link
+                Copy checkout link
               </Button>
             )}
             {row.user_id && (
