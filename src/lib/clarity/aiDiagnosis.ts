@@ -1,6 +1,7 @@
 // Turns the diagnose action's result into a plain-words line for the admin.
 export interface DiagnosisResult {
   name: string;
+  model: string; // the model name sent in this test (not a secret)
   status: number; // HTTP status from the AI service; 0 means no reply
   message: string; // the service's own message, shortened; never a key
 }
