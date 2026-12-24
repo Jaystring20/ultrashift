@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
@@ -53,6 +53,21 @@ function initialAnswers(state: ClarityState, stageKey: string, items: Assessment
   return out;
 }
 
+// Fills an item only where nothing is saved yet, so a later choice always wins.
+function withSeed(base: Answers, seed: Answers | undefined): Answers {
+  if (!seed) return base;
+  const out: Answers = { ...base };
+  for (const [id, s] of Object.entries(seed)) {
+    const cur = out[id] ?? { note: "" };
+    out[id] = {
+      answer: cur.answer ?? s.answer,
+      answer2: cur.answer2,
+      note: cur.note !== "" ? cur.note : s.note,
+    };
+  }
+  return out;
+}
+
 export interface ClarityAssessmentProps {
   // Defaults to the Frame assessment. Step 3 passes its own stage key and items.
   stageKey?: string;
@@ -70,6 +85,10 @@ export interface ClarityAssessmentProps {
   nextPart?: { key: string; title: string } | null;
   // A link shown above the flow, for example back to an earlier part.
   topLink?: { to: string; label: string } | null;
+  // Content shown above the flow, from the saved state (Momentum's combined reading).
+  renderAbove?: (state: ClarityState) => ReactNode;
+  // Answers to start from when the person has none saved yet (carried over from an earlier step).
+  seedAnswers?: (state: ClarityState) => Answers;
 }
 
 export default function ClarityAssessment({
@@ -84,6 +103,8 @@ export default function ClarityAssessment({
   durationLabel,
   nextPart = null,
   topLink = null,
+  renderAbove,
+  seedAnswers,
 }: ClarityAssessmentProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -164,6 +185,9 @@ export default function ClarityAssessment({
         <title>{`${stage.title} | Clarity Lab`}</title>
         <meta name="robots" content="noindex" />
       </Helmet>
+      {renderAbove && (
+        <div className="container-narrow max-w-xl px-5 pt-6">{renderAbove(state)}</div>
+      )}
       {topLink && (
         <div className="container-narrow max-w-xl px-5 pt-6">
           <Link
@@ -183,7 +207,7 @@ export default function ClarityAssessment({
         finishLabel={finishLabel}
         durationLabel={durationLabel}
         items={items}
-        initialAnswers={initialAnswers(state, stageKey, items)}
+        initialAnswers={withSeed(initialAnswers(state, stageKey, items), seedAnswers?.(state))}
         onSave={onSave}
         onFinish={onFinish}
         onLeaveForNow={() => navigate("/clarity-lab/dashboard")}

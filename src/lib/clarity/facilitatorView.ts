@@ -12,6 +12,7 @@ import { SNAPSHOT_ITEMS } from "@/lib/clarity/snapshotAssessment";
 import { SITUATION_ITEMS } from "@/lib/clarity/situationAssessment";
 import { STRATEGY_ITEMS } from "@/lib/clarity/strategyAssessment";
 import { MOMENTUM_EXERCISES, momentumFieldKey } from "@/lib/clarity/momentumWorksheet";
+import { MOMENTUM_ITEMS } from "@/lib/clarity/momentumAssessment";
 
 export const GUIDED_ITEMS_BY_STAGE: Record<string, AssessmentItem[]> = {
   frame: ASSESSMENT_ITEMS,
@@ -19,6 +20,7 @@ export const GUIDED_ITEMS_BY_STAGE: Record<string, AssessmentItem[]> = {
   snapshot: SNAPSHOT_ITEMS,
   situation: SITUATION_ITEMS,
   strategy: STRATEGY_ITEMS,
+  momentum: MOMENTUM_ITEMS,
 };
 
 // answered: a real choice or written words. skipped / not_sure: the person passed on it.
@@ -117,7 +119,8 @@ function leftoverRows(state: ClarityState, stageKey: string, covered: Set<string
 
 export function rowsForStage(state: ClarityState, stageKey: string): FacilitatorRow[] {
   if (stageKey === "momentum") {
-    return MOMENTUM_EXERCISES.flatMap((ex) =>
+    const guided = MOMENTUM_ITEMS.map((item) => guidedRow(state, stageKey, item));
+    const earlier = MOMENTUM_EXERCISES.flatMap((ex) =>
       ex.fields.map((f) => {
         const key = momentumFieldKey(ex.id, f.key);
         const answer = text(latestValue(state, stageKey, key));
@@ -131,6 +134,7 @@ export function rowsForStage(state: ClarityState, stageKey: string): Facilitator
         };
       }),
     );
+    return [...guided, ...earlier];
   }
 
   const items = GUIDED_ITEMS_BY_STAGE[stageKey] ?? [];
