@@ -409,3 +409,113 @@ revoke all on function public.programme_listing_offer(uuid) from public, anon, a
 
 revoke all on function public.public_programmes() from public;
 grant execute on function public.public_programmes() to anon, authenticated;
+
+-- Public registration for a published programme.
+--
+-- Called only by the public-register Edge Function (service role), which checks the
+-- honeypot field and passes a hash of the caller's IP. This function rate-limits by that
+-- hash, validates the input, and creates a pending enrolment in the programme itself, so
+-- the programme price applies. Returns:
+--   status 'created'  with the receipt token: the new checkout link can be shown to this person.
+--   status 'existing' with the token: the email is already registered. The caller must not
+--                     reveal the token; it is sent by email to that address instead.
+create table if not exists public.registration_attempts (
+  ip_hash    text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists registration_attempts_ip_idx on public.registration_attempts (ip_hash, created_at);
+alter table public.registration_attempts enable row level security;
+
+create or replace function public.public_register(
+  p_programme uuid,
+  p_email text,
+  p_full_name text,
+  p_phone text,
+  p_ip_hash text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_cohort public.cohorts%rowtype;
+  v_enrol public.enrolments%rowtype;
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_name text := trim(coalesce(p_full_name, ''));
+  v_phone text := trim(coalesce(p_phone, ''));
+begin
+  -- Rate limit: at most 10 attempts per IP hash in an hour.
+  if (select count(*) from public.registration_attempts
+       where ip_hash = p_ip_hash and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'Too many attempts. Try again in an hour.' using errcode = '54000';
+  end if;
+  insert into public.registration_attempts (ip_hash) values (p_ip_hash);
+
+  if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or char_length(v_email) > 255 then
+    raise exception 'Enter a valid email address';
+  end if;
+  if char_length(v_name) < 2 or char_length(v_name) > 200 then
+    raise exception 'Enter your full name';
+  end if;
+  if char_length(v_phone) > 30 then raise exception 'Enter a shorter phone number'; end if;
+
+  select * into v_cohort from public.cohorts where id = p_programme;
+  if not found or not v_cohort.published or v_cohort.name = 'Registrations' then
+    raise exception 'This programme is not open for registration';
+  end if;
+
+  select * into v_enrol from public.enrolments
+   where cohort_id = p_programme and email = v_email;
+  if found then
+    return jsonb_build_object('status', 'existing', 'token', v_enrol.receipt_token);
+  end if;
+
+  insert into public.enrolments (cohort_id, email, full_name, source, registration_data)
+  values (
+    p_programme, v_email, v_name, 'registration_form',
+    jsonb_build_object('phone', v_phone, 'via', 'programme_page', 'receivedAt', now())
+  )
+  returning * into v_enrol;
+
+  return jsonb_build_object('status', 'created', 'token', v_enrol.receipt_token);
+end;
+$$;
+
+revoke all on function public.public_register(uuid, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.public_register(uuid, text, text, text, text) to service_role;
+
+-- Admin edit of a code's end date, use limit and listing visibility. Earlier registrations
+-- keep the discount they already received: it is stored on each enrolment, not recalculated.
+create or replace function public.admin_update_promo(
+  p_id uuid,
+  p_expires_at timestamptz,
+  p_max_uses integer,
+  p_show_on_listing boolean
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uses integer;
+begin
+  if not public.is_clarity_admin() then raise exception 'Not authorised'; end if;
+  select uses into v_uses from public.promo_codes where id = p_id;
+  if not found then raise exception 'Code not found'; end if;
+  if p_max_uses is not null and p_max_uses < v_uses then
+    raise exception 'This code has already been used % times, so the limit cannot be below that', v_uses;
+  end if;
+  if p_max_uses is not null and p_max_uses < 1 then raise exception 'The limit must be at least 1'; end if;
+
+  update public.promo_codes
+     set expires_at = p_expires_at,
+         max_uses = p_max_uses,
+         show_on_listing = coalesce(p_show_on_listing, show_on_listing)
+   where id = p_id;
+end;
+$$;
+
+revoke all on function public.admin_update_promo(uuid, timestamptz, integer, boolean) from public, anon;
+grant execute on function public.admin_update_promo(uuid, timestamptz, integer, boolean) to authenticated;

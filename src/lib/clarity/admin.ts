@@ -305,3 +305,20 @@ export async function loadPublicProgrammes(): Promise<PublicProgramme[]> {
   if (error) throw error;
   return (data as PublicProgramme[]) ?? [];
 }
+
+// Edit a code's end date, use limit and listing visibility. Earlier registrations keep the
+// discount they already received.
+export async function updatePromo(input: {
+  id: string;
+  expiresAt?: string; // yyyy-mm-dd, end of that day in Lagos time; empty for no end date
+  maxUses?: number | null;
+  showOnListing: boolean;
+}): Promise<void> {
+  const { error } = await supabase.rpc("admin_update_promo", {
+    p_id: input.id,
+    p_expires_at: input.expiresAt ? new Date(`${input.expiresAt}T23:59:59+01:00`).toISOString() : null,
+    p_max_uses: input.maxUses ?? null,
+    p_show_on_listing: input.showOnListing,
+  });
+  if (error) throw error;
+}

@@ -78,7 +78,7 @@ export default function ClarityProgrammes() {
                     )}
 
                     <Button asChild className="w-full">
-                      <Link to="/clarity-lab">Register</Link>
+                      <Link to={`/clarity-lab/register?programme=${encodeURIComponent(p.id)}`}>Register</Link>
                     </Button>
                   </CardContent>
                 </Card>

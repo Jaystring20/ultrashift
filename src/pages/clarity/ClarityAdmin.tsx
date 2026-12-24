@@ -25,6 +25,7 @@ import {
   moveEnrolment,
   removePromo,
   setPromoActive,
+  updatePromo,
   type CohortRow,
   type EnrolmentRow,
   type PromoRow,
@@ -212,6 +213,8 @@ export default function ClarityAdmin() {
       setPageError(friendlyError(e));
     }
   };
+
+  const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
 
   const onTogglePromo = async (promo: PromoRow) => {
     try {
@@ -433,27 +436,44 @@ export default function ClarityAdmin() {
                   <div className="mt-6 divide-y">
                     {promos.length === 0 && <p className="text-sm text-muted-foreground">No codes yet.</p>}
                     {promos.map((p) => {
-                      const expired = new Date(p.expires_at) <= new Date();
+                      const expired = p.expires_at != null && new Date(p.expires_at) <= new Date();
                       const used = p.max_uses != null && p.uses >= p.max_uses;
                       return (
-                        <div key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <p className="font-semibold">{p.code}</p>
-                            <p className="text-sm text-muted-foreground">
-                              {describePromo(p)} · used {p.uses}
-                              {p.max_uses != null ? ` of ${p.max_uses}` : ""} · expires{" "}
-                              {new Date(p.expires_at).toLocaleDateString("en-NG")}
-                              {p.cohort_id ? ` · ${cohortName(p.cohort_id)} only` : ""}
-                            </p>
+                        <div key={p.id} className="py-3 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <p className="font-semibold">{p.code}</p>
+                              <p className="text-sm text-muted-foreground">
+                                {describePromo(p)} · used {p.uses}
+                                {p.max_uses != null ? ` of ${p.max_uses}` : " · no use limit"}
+                                {" · "}
+                                {p.expires_at ? `expires ${new Date(p.expires_at).toLocaleDateString("en-NG")}` : "no end date"}
+                                {p.cohort_id ? ` · ${cohortName(p.cohort_id)} only` : ""}
+                                {p.show_on_listing ? " · shown on programme page" : ""}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge variant={p.active && !expired && !used ? "default" : "secondary"}>
+                                {!p.active ? "Off" : expired ? "Expired" : used ? "Used up" : "Active"}
+                              </Badge>
+                              <Button size="sm" variant="outline" onClick={() => setEditingPromoId(editingPromoId === p.id ? null : p.id)}>
+                                {editingPromoId === p.id ? "Close" : "Edit"}
+                              </Button>
+                              <Button size="sm" variant="outline" onClick={() => onTogglePromo(p)}>
+                                {p.active ? "Turn off" : "Turn on"}
+                              </Button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Badge variant={p.active && !expired && !used ? "default" : "secondary"}>
-                              {!p.active ? "Off" : expired ? "Expired" : used ? "Used up" : "Active"}
-                            </Badge>
-                            <Button size="sm" variant="outline" onClick={() => onTogglePromo(p)}>
-                              {p.active ? "Turn off" : "Turn on"}
-                            </Button>
-                          </div>
+                          {editingPromoId === p.id && (
+                            <PromoEditor
+                              promo={p}
+                              onSaved={async () => {
+                                setEditingPromoId(null);
+                                await reload();
+                              }}
+                              onError={(message) => setPageError(message)}
+                            />
+                          )}
                         </div>
                       );
                     })}
@@ -679,5 +699,62 @@ function EnrolmentCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// Edit a code's end date, use limit and listing visibility. Changing these never changes
+// the discount a registration already has.
+function PromoEditor({
+  promo,
+  onSaved,
+  onError,
+}: {
+  promo: PromoRow;
+  onSaved: () => Promise<void>;
+  onError: (message: string) => void;
+}) {
+  const [expires, setExpires] = useState(promo.expires_at ? promo.expires_at.slice(0, 10) : "");
+  const [maxUses, setMaxUses] = useState(promo.max_uses != null ? String(promo.max_uses) : "");
+  const [listing, setListing] = useState(promo.show_on_listing);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const limit = maxUses.trim() === "" ? null : Number(maxUses);
+      if (limit !== null && (!Number.isInteger(limit) || limit < 1)) {
+        onError("The use limit must be a whole number of at least 1, or left empty for no limit.");
+        return;
+      }
+      await updatePromo({ id: promo.id, expiresAt: expires, maxUses: limit, showOnListing: listing });
+      await onSaved();
+    } catch (e) {
+      onError(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-4 rounded-md border p-4 sm:grid-cols-3">
+      <div className="space-y-2">
+        <Label htmlFor={`edit-expires-${promo.id}`}>End date (optional)</Label>
+        <Input id={`edit-expires-${promo.id}`} type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`edit-max-${promo.id}`}>Use limit (optional)</Label>
+        <Input id={`edit-max-${promo.id}`} type="number" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} />
+      </div>
+      <div className="flex items-center gap-2 self-end">
+        <input id={`edit-listing-${promo.id}`} type="checkbox" className="h-4 w-4" checked={listing} onChange={(e) => setListing(e.target.checked)} />
+        <Label htmlFor={`edit-listing-${promo.id}`}>Show on programme page</Label>
+      </div>
+      <p className="text-sm text-muted-foreground sm:col-span-3">
+        Earlier registrations keep the discount they already got. Leave the date or limit empty to remove it.
+      </p>
+      <div className="sm:col-span-3">
+        <Button size="sm" onClick={save} disabled={busy}>Save code</Button>
+      </div>
+    </div>
   );
 }

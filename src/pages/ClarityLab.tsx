@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadPaymentSettings, naira, type PaymentSettings } from "@/lib/clarity/settings";
+import { loadPublicProgrammes, type PublicProgramme } from "@/lib/clarity/admin";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
 import {
@@ -108,7 +109,7 @@ const faqs = [
   },
   {
     q: "What does it cost and how do I pay?",
-    a: "NGN 50,000. Payment details are shown on the registration form. Your seat is confirmed once payment is received.",
+    a: "Prices are on the programmes page, and any discount code is entered at checkout. Payment details are shown at checkout, and your seat is confirmed once payment is received.",
   },
   {
     q: "Is this only for people in Nigeria?",
@@ -130,8 +131,10 @@ const registrationSchema = z.object({
 
 const ClarityLab = () => {
   const [payment, setPayment] = useState<PaymentSettings | null>(null);
+  const [programmes, setProgrammes] = useState<PublicProgramme[]>([]);
   useEffect(() => {
     loadPaymentSettings().then(setPayment).catch(() => setPayment(null));
+    loadPublicProgrammes().then(setProgrammes).catch(() => setProgrammes([]));
   }, []);
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
@@ -235,11 +238,9 @@ const ClarityLab = () => {
               sameAs: "https://ultrashift.lovable.app",
             },
             instructor: { "@type": "Person", name: "Dotun Oyawoye" },
-            offers: {
-              "@type": "Offer",
-              price: "50000",
-              priceCurrency: "NGN",
-            },
+            ...(programmes[0]
+              ? { offers: { "@type": "Offer", price: String(programmes[0].price), priceCurrency: "NGN" } }
+              : {}),
           })}
         </script>
       </Helmet>
