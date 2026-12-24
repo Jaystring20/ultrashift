@@ -4,7 +4,7 @@ import { CARRY_OVER_FROM_SIX_STEP, MOMENTUM_ITEMS } from "@/lib/clarity/momentum
 import { MOMENTUM_STAGE_KEY } from "@/lib/clarity/momentumWorksheet";
 import { readInsightFit, readInsightMissing } from "@/lib/clarity/momentumInsight";
 import { latestValue, type ClarityState } from "@/lib/clarity/store";
-import type { Answers } from "@/lib/clarity/assessment";
+import { WRITTEN, type Answers } from "@/lib/clarity/assessment";
 
 const FOCUS_OPTIONS = ["career", "business", "personal"];
 
@@ -17,12 +17,15 @@ function seedEarlier(state: ClarityState): Answers {
     return typeof v === "string" ? v.trim() : "";
   };
 
-  // Worksheet answers: an open question keeps its own key as the id.
+  // Worksheet answers come back into the step with the same key. The earlier words are kept,
+  // and the step counts as answered as "in own words" until a choice is picked.
   for (const item of MOMENTUM_ITEMS) {
-    if (item.options.length > 0) continue;
     const note = text(item.id);
-    if (note) out[item.id] = { note };
+    if (!note || item.id === "focus_area" || item.id === "m1") continue;
+    out[item.id] = { answer: WRITTEN, note };
   }
+  const focusSit = text("focus_situation");
+  if (focusSit) out.focus_situation = { answer: WRITTEN, note: focusSit };
 
   // Focus area was typed before; match it to a choice when it names one.
   const focusText = text("focus_area").toLowerCase();
@@ -36,7 +39,7 @@ function seedEarlier(state: ClarityState): Answers {
   // Answers from the six-step version go to the step they belong to. An answer already here wins.
   for (const { to, from } of CARRY_OVER_FROM_SIX_STEP) {
     const note = text(`${from}_note`) || text(from);
-    if (note && !out[to]?.note) out[to] = { ...out[to], note };
+    if (note && !out[to]?.note) out[to] = { answer: WRITTEN, note };
   }
 
   // The first question, with its earlier answer.
