@@ -6,11 +6,10 @@
 // Protections:
 //   - A hidden "website" field. Bots that fill it get a fake success and nothing is stored.
 //   - Rate limit per hashed IP address, enforced in the database (10 an hour).
-//   - Until email is configured (RESEND_API_KEY and RECEIPT_FROM_EMAIL), no checkout link is
-//     shown on screen, because anyone could then take another person's link by typing their
-//     email. The response is 'contact' and the team sends the link by hand from admin.
-//   - Once email is configured: a new registration gets its link on screen and by email; an
-//     email that is already registered is sent the link by email only, nothing is shown.
+//   - A new registration gets its checkout link on screen, whether or not email is set up.
+//     The person who typed the email is the one who just created it, so nothing leaks.
+//   - An email that is already registered never gets a link on screen. Once email is set up
+//     it is sent the link by email; until then the response is 'contact' and the team sends it.
 //
 // Environment:
 //   CLARITY_ALLOWED_ORIGINS  comma-separated site origins. The first entry is the default.
@@ -115,13 +114,9 @@ Deno.serve(async (req) => {
   const checkoutUrl = `${siteOrigin}/clarity-lab/receipt?token=${encodeURIComponent(result.token)}`;
   const emailReady = Boolean(Deno.env.get("RESEND_API_KEY") && Deno.env.get("RECEIPT_FROM_EMAIL"));
 
-  if (!emailReady) {
-    // No way to deliver a link safely yet. The place is saved; the team sends the link.
-    return json({ ok: true, status: "contact" }, 200, cors);
-  }
-
   if (result.status === "existing") {
-    // Email the link to the address already registered. Reveal nothing on screen.
+    // Never show a link for an email that is already registered: anyone could type it.
+    if (!emailReady) return json({ ok: true, status: "contact" }, 200, cors);
     const html = `<p>You already have a place in this programme. Here is your checkout link:</p>
 <p><a href="${escapeHtml(checkoutUrl)}">${escapeHtml(checkoutUrl)}</a></p>
 <p>Clarity Lab, Ultrashift Limited</p>`;
@@ -129,10 +124,12 @@ Deno.serve(async (req) => {
     return json({ ok: true, status: sent ? "check_email" : "contact" }, 200, cors);
   }
 
-  // New registration: the link is shown on screen, and also emailed (best effort).
-  const html = `<p>Thank you for registering for Clarity Lab. Your checkout link is below. It shows your price and where to pay.</p>
+  // New registration: the link is shown on screen. It is also emailed when email is set up.
+  if (emailReady) {
+    const html = `<p>Thank you for registering for Clarity Lab. Your checkout link is below. It shows your price and where to pay.</p>
 <p><a href="${escapeHtml(checkoutUrl)}">${escapeHtml(checkoutUrl)}</a></p>
 <p>Clarity Lab, Ultrashift Limited</p>`;
-  await sendEmail(email.toLowerCase(), "Your Clarity Lab checkout link", html);
+    await sendEmail(email.toLowerCase(), "Your Clarity Lab checkout link", html);
+  }
   return json({ ok: true, status: "created", checkoutUrl }, 200, cors);
 });
