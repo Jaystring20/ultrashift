@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadPaymentSettings, naira, type PaymentSettings } from "@/lib/clarity/settings";
+import { loadPublicProgrammes, type PublicProgramme } from "@/lib/clarity/admin";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
 import {
@@ -108,7 +109,7 @@ const faqs = [
   },
   {
     q: "What does it cost and how do I pay?",
-    a: "NGN 50,000. Payment details are shown on the registration form. Your seat is confirmed once payment is received.",
+    a: "Prices are on the programmes page, and any discount code is entered at checkout. Payment details are shown at checkout, and your seat is confirmed once payment is received.",
   },
   {
     q: "Is this only for people in Nigeria?",
@@ -130,8 +131,13 @@ const registrationSchema = z.object({
 
 const ClarityLab = () => {
   const [payment, setPayment] = useState<PaymentSettings | null>(null);
+  const [programmes, setProgrammes] = useState<PublicProgramme[]>([]);
+  // Once a programme is published, every register button leads to the programme checkout path.
+  const hasProgrammes = programmes.length > 0;
+  const registerHref = hasProgrammes ? "/clarity-lab/programmes" : "#register";
   useEffect(() => {
     loadPaymentSettings().then(setPayment).catch(() => setPayment(null));
+    loadPublicProgrammes().then(setProgrammes).catch(() => setProgrammes([]));
   }, []);
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
@@ -235,11 +241,9 @@ const ClarityLab = () => {
               sameAs: "https://ultrashift.lovable.app",
             },
             instructor: { "@type": "Person", name: "Dotun Oyawoye" },
-            offers: {
-              "@type": "Offer",
-              price: "50000",
-              priceCurrency: "NGN",
-            },
+            ...(programmes[0]
+              ? { offers: { "@type": "Offer", price: String(programmes[0].price), priceCurrency: "NGN" } }
+              : {}),
           })}
         </script>
       </Helmet>
@@ -283,7 +287,7 @@ const ClarityLab = () => {
 
               <div className="flex flex-col sm:flex-row gap-4 mb-10">
                 <Button asChild size="lg" className="group shadow-elegant hover:shadow-brand">
-                  <a href="#register">
+                  <a href={registerHref}>
                     Register Now
                     <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
                   </a>
@@ -483,7 +487,7 @@ const ClarityLab = () => {
                 ))}
               </ul>
               <Button asChild size="lg" className="w-full sm:w-auto shadow-elegant hover:shadow-brand">
-                <a href="#register">
+                <a href={registerHref}>
                   Secure Your Seat
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
@@ -538,7 +542,15 @@ const ClarityLab = () => {
               {/* Form */}
               <Card className="lg:col-span-2 border-border/50 shadow-elegant">
                 <CardContent className="p-8 md:p-10">
-                  <form onSubmit={handleSubmit} className="space-y-6">
+                  {hasProgrammes && (
+                    <div className="mb-8 space-y-3 text-center">
+                      <p>Programmes are open. Choose yours to register, then pay by bank transfer at checkout, where you can enter a discount code.</p>
+                      <Button asChild size="lg">
+                        <a href="/clarity-lab/programmes">Choose a programme</a>
+                      </Button>
+                    </div>
+                  )}
+                  <form onSubmit={handleSubmit} className="space-y-6" hidden={hasProgrammes}>
                     <div className="space-y-2">
                       <Label htmlFor="fullName">Full Name *</Label>
                       <Input id="fullName" name="fullName" required maxLength={120} />
