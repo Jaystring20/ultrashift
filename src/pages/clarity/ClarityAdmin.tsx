@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { openReceipt, receiptLinkFor } from "@/lib/clarity/receipts";
 import PaymentSettingsCard from "@/components/clarity/PaymentSettingsCard";
+import AiConnectionTest from "@/components/clarity/AiConnectionTest";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -279,6 +280,7 @@ export default function ClarityAdmin() {
               </nav>
 
               {view === "settings" && <PaymentSettingsCard />}
+              {view === "settings" && <AiConnectionTest />}
               {pageError && <p className="text-sm text-destructive">{pageError}</p>}
 
               {view === "add" && (
