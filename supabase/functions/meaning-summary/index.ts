@@ -294,6 +294,28 @@ Deno.serve(async (req) => {
         results.push({ name: v.name, model: String(v.body.model), status: 0, message: e instanceof Error ? e.message.slice(0, 160) : "error" });
       }
     }
+    // Host and model-name check: each gateway host from AssemblyAI's docs and dashboard, with each
+    // model name we have seen, sent as the smallest body. Shows which combination this account can use.
+    const hosts = [
+      { label: "llmgw.us", url: "https://llmgw.us.assemblyai.com/v1/chat/completions" },
+      { label: "llm-gateway", url: "https://llm-gateway.assemblyai.com/v1/chat/completions" },
+    ];
+    const names = ["gemma-4-31b", "assemblyai-gemma-4-31b", "qwen3.5-4b-32k-fast"];
+    for (const h of hosts) {
+      for (const m of names) {
+        try {
+          const res = await fetch(h.url, {
+            method: "POST",
+            headers: { authorization: key, "content-type": "application/json" },
+            body: JSON.stringify({ model: m, messages: [user] }),
+          });
+          const t = await res.text();
+          results.push({ name: `Host ${h.label}, minimal`, model: m, status: res.status, message: t.slice(0, 160) });
+        } catch (e) {
+          results.push({ name: `Host ${h.label}, minimal`, model: m, status: 0, message: e instanceof Error ? e.message.slice(0, 160) : "error" });
+        }
+      }
+    }
     return json({ results }, 200, cors);
   }
 
