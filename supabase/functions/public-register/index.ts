@@ -52,6 +52,56 @@ async function hashIp(ip: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+
+// The live Apps Script Web App that writes the Google Sheet. Same URL as the Clarity Lab page.
+const SHEET_ENDPOINT =
+  "https://script.google.com/macros/s/AKfycbyWEMrhZb4Ik3_wie0WUzbINDPfCfKNzOziwRl54LY1aR7pNP7kp6ET6gffOuhQnCc/exec";
+
+// deno-lint-ignore no-explicit-any
+async function mirrorToSheet(
+  admin: any,
+  programmeId: string,
+  email: string,
+  fullName: string,
+  phone: string,
+): Promise<void> {
+  const { data: row } = await admin
+    .from("enrolments")
+    .select("id, sheet_synced_at")
+    .eq("cohort_id", programmeId)
+    .eq("email", email.toLowerCase())
+    .maybeSingle();
+  if (!row || row.sheet_synced_at) return;
+
+  const { data: cohort } = await admin.from("cohorts").select("name").eq("id", programmeId).maybeSingle();
+  try {
+    const res = await fetch(SHEET_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        program: cohort?.name ?? "Clarity Lab",
+        fullName,
+        email: email.toLowerCase(),
+        phone,
+        source: "programme_page",
+        enrolmentId: row.id,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) {
+      console.error("sheet mirror failed", res.status);
+      return;
+    }
+    await admin
+      .from("enrolments")
+      .update({ sheet_synced_at: new Date().toISOString() })
+      .eq("id", row.id)
+      .is("sheet_synced_at", null);
+  } catch (err) {
+    console.error("sheet mirror request failed", err instanceof Error ? err.message : err);
+  }
+}
+
 Deno.serve(async (req) => {
   const requestOrigin = req.headers.get("origin");
   const siteOrigin =
@@ -111,6 +161,11 @@ Deno.serve(async (req) => {
   }
 
   const result = data as { status: "created" | "existing"; token: string };
+
+  // Supabase is the main record. Mirror it to the Google Sheet once. A Sheet failure never
+  // blocks or loses the registration: the row keeps sheet_synced_at empty and the next
+  // attempt (same email) sends it again.
+  await mirrorToSheet(admin, programmeId, email, fullName, phone);
   const checkoutUrl = `${siteOrigin}/clarity-lab/receipt?token=${encodeURIComponent(result.token)}`;
   const emailReady = Boolean(Deno.env.get("RESEND_API_KEY") && Deno.env.get("RECEIPT_FROM_EMAIL"));
 
