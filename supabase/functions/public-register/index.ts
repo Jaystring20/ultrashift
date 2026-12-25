@@ -18,6 +18,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { escapeHtml, sendEmail } from "../_shared/email.ts";
+import { sendToSheet } from "../_shared/sheet.ts";
 
 const SITE_ORIGINS = (
   Deno.env.get("CLARITY_ALLOWED_ORIGINS") ??
@@ -50,6 +51,42 @@ async function hashIp(ip: string): Promise<string> {
   const bytes = new TextEncoder().encode(`${salt}:${ip}`);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+
+// Copies the registration to the Sheet once. See _shared/sheet.ts. Only a successful copy is
+// recorded, so a later attempt for the same email sends it again.
+// deno-lint-ignore no-explicit-any
+async function mirrorToSheet(
+  admin: any,
+  programmeId: string,
+  email: string,
+  fullName: string,
+  phone: string,
+): Promise<void> {
+  const { data: row } = await admin
+    .from("enrolments")
+    .select("id, sheet_synced_at")
+    .eq("cohort_id", programmeId)
+    .eq("email", email.toLowerCase())
+    .maybeSingle();
+  if (!row || row.sheet_synced_at) return;
+
+  const { data: cohort } = await admin.from("cohorts").select("name").eq("id", programmeId).maybeSingle();
+  const ok = await sendToSheet({
+    enrolmentId: row.id,
+    program: cohort?.name ?? "Clarity Lab",
+    fullName,
+    email: email.toLowerCase(),
+    phone,
+    source: "programme_page",
+  });
+  if (!ok) return;
+  await admin
+    .from("enrolments")
+    .update({ sheet_synced_at: new Date().toISOString() })
+    .eq("id", row.id)
+    .is("sheet_synced_at", null);
 }
 
 Deno.serve(async (req) => {
@@ -111,6 +148,11 @@ Deno.serve(async (req) => {
   }
 
   const result = data as { status: "created" | "existing"; token: string };
+
+  // Supabase is the main record. Mirror it to the Google Sheet once. A Sheet failure never
+  // blocks or loses the registration: the row keeps sheet_synced_at empty and the next
+  // attempt (same email) sends it again.
+  await mirrorToSheet(admin, programmeId, email, fullName, phone);
   const checkoutUrl = `${siteOrigin}/clarity-lab/receipt?token=${encodeURIComponent(result.token)}`;
   const emailReady = Boolean(Deno.env.get("RESEND_API_KEY") && Deno.env.get("RECEIPT_FROM_EMAIL"));
 
