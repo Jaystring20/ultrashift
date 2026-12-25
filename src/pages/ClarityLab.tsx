@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ProgrammeCarousel } from "@/components/clarity/ProgrammeCarousel";
 import { loadPublicProgrammes, type PublicProgramme } from "@/lib/clarity/admin";
+import { SUPABASE_URL } from "@/lib/supabase";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/layout/Layout";
 import {
@@ -34,8 +35,6 @@ import { z } from "zod";
 import dotunImage from "@/assets/dotun-oyawoye.jpeg";
 import clarityFlier from "@/assets/clarity-lab-flier.jpg";
 
-const CLARITY_LAB_FORM_ENDPOINT =
-  "https://script.google.com/macros/s/AKfycbyWEMrhZb4Ik3_wie0WUzbINDPfCfKNzOziwRl54LY1aR7pNP7kp6ET6gffOuhQnCc/exec";
 
 const learnings = [
   {
@@ -169,23 +168,18 @@ const ClarityLab = () => {
       return;
     }
 
-    if (!CLARITY_LAB_FORM_ENDPOINT) {
-      toast({
-        title: "Registration received locally",
-        description:
-          "The submission endpoint isn't wired up yet. Please share the Google Apps Script URL so we can route registrations.",
-      });
-      return;
-    }
-
     setSubmitting(true);
     try {
-      await fetch(CLARITY_LAB_FORM_ENDPOINT, {
+      // Saved in Supabase first, then copied to the Google Sheet by the function.
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/register-form`, {
         method: "POST",
-        mode: "no-cors",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ program: "Clarity Lab", ...result.data }),
       });
+      const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (!res.ok || body?.ok !== true) {
+        throw new Error(body?.error ?? "Registration failed");
+      }
       toast({
         title: "You're in 🎉",
         description: "We've received your details. Check your email for next steps.",

@@ -18,6 +18,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { escapeHtml, sendEmail } from "../_shared/email.ts";
+import { sendToSheet } from "../_shared/sheet.ts";
 
 const SITE_ORIGINS = (
   Deno.env.get("CLARITY_ALLOWED_ORIGINS") ??
@@ -53,10 +54,8 @@ async function hashIp(ip: string): Promise<string> {
 }
 
 
-// The live Apps Script Web App that writes the Google Sheet. Same URL as the Clarity Lab page.
-const SHEET_ENDPOINT =
-  "https://script.google.com/macros/s/AKfycbyWEMrhZb4Ik3_wie0WUzbINDPfCfKNzOziwRl54LY1aR7pNP7kp6ET6gffOuhQnCc/exec";
-
+// Copies the registration to the Sheet once. See _shared/sheet.ts. Only a successful copy is
+// recorded, so a later attempt for the same email sends it again.
 // deno-lint-ignore no-explicit-any
 async function mirrorToSheet(
   admin: any,
@@ -74,32 +73,20 @@ async function mirrorToSheet(
   if (!row || row.sheet_synced_at) return;
 
   const { data: cohort } = await admin.from("cohorts").select("name").eq("id", programmeId).maybeSingle();
-  try {
-    const res = await fetch(SHEET_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        program: cohort?.name ?? "Clarity Lab",
-        fullName,
-        email: email.toLowerCase(),
-        phone,
-        source: "programme_page",
-        enrolmentId: row.id,
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) {
-      console.error("sheet mirror failed", res.status);
-      return;
-    }
-    await admin
-      .from("enrolments")
-      .update({ sheet_synced_at: new Date().toISOString() })
-      .eq("id", row.id)
-      .is("sheet_synced_at", null);
-  } catch (err) {
-    console.error("sheet mirror request failed", err instanceof Error ? err.message : err);
-  }
+  const ok = await sendToSheet({
+    enrolmentId: row.id,
+    program: cohort?.name ?? "Clarity Lab",
+    fullName,
+    email: email.toLowerCase(),
+    phone,
+    source: "programme_page",
+  });
+  if (!ok) return;
+  await admin
+    .from("enrolments")
+    .update({ sheet_synced_at: new Date().toISOString() })
+    .eq("id", row.id)
+    .is("sheet_synced_at", null);
 }
 
 Deno.serve(async (req) => {
