@@ -36,9 +36,19 @@ export async function sendToSheet(payload: SheetPayload): Promise<boolean> {
       console.error("sheet copy failed, HTTP", res.status);
       return false;
     }
-    const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+    // Read as text first: a sign-in or permission page is HTML, and the reason is in its start.
+    const text = await res.text();
+    let body: { ok?: boolean; error?: string } | null = null;
+    try {
+      body = JSON.parse(text) as { ok?: boolean; error?: string };
+    } catch {
+      body = null;
+    }
     if (body?.ok !== true) {
-      console.error("sheet copy refused", body?.error ?? "no ok in response");
+      console.error(
+        "sheet copy refused",
+        body?.error ?? `no ok in response (HTTP ${res.status}, ${res.headers.get("content-type") ?? "no content-type"}): ${text.slice(0, 200)}`,
+      );
       return false;
     }
     return true;

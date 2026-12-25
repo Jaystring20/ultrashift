@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     .eq("ip_hash", ipHash)
     .gt("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
   if (limitError) {
-    console.error("rate limit check failed", limitError.message);
+    console.error("rate limit check failed", JSON.stringify(limitError));
     return json({ ok: false, error: "Could not save the registration. Try again." }, 500, cors);
   }
   if ((recent ?? 0) >= 10) {
