@@ -36,6 +36,14 @@ function json(body: unknown, status: number, headers: Record<string, string>): R
   });
 }
 
+// Same limit as public-register: 10 attempts per hashed IP in an hour, kept in registration_attempts.
+async function hashIp(ip: string): Promise<string> {
+  const salt = Deno.env.get("IP_HASH_SALT") ?? "";
+  const bytes = new TextEncoder().encode(`${salt}:${ip}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function text(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -64,6 +72,26 @@ Deno.serve(async (req) => {
     return json({ ok: true, sheet: "pending" }, 200, cors);
   }
 
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const ipHash = await hashIp(ip);
+  const { count: recent, error: limitError } = await admin
+    .from("registration_attempts")
+    .select("ip_hash", { count: "exact", head: true })
+    .eq("ip_hash", ipHash)
+    .gt("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+  if (limitError) {
+    console.error("rate limit check failed", limitError.message);
+    return json({ ok: false, error: "Could not save the registration. Try again." }, 500, cors);
+  }
+  if ((recent ?? 0) >= 10) {
+    return json({ ok: false, error: "Too many attempts. Try again in an hour." }, 429, cors);
+  }
+  await admin.from("registration_attempts").insert({ ip_hash: ipHash });
+
   const email = text(body.email, 255).toLowerCase();
   const fullName = text(body.fullName, 200);
   const phone = text(body.phone, 30);
@@ -71,10 +99,6 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "Enter a valid email address" }, 400, cors);
   }
   if (fullName.length < 2) return json({ ok: false, error: "Enter your full name" }, 400, cors);
-
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
 
   const { data: cohort, error: cohortError } = await admin
     .from("cohorts")

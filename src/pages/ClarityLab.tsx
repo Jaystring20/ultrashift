@@ -157,6 +157,8 @@ const ClarityLab = () => {
       otherFocus: includeOther ? String(data.get("otherFocus") ?? "") : undefined,
       expectations: String(data.get("expectations") ?? ""),
     };
+    // Hidden spam trap: real people leave this empty.
+    const website = String(data.get("website") ?? "");
 
     const result = registrationSchema.safeParse(payload);
     if (!result.success) {
@@ -174,7 +176,7 @@ const ClarityLab = () => {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/register-form`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ program: "Clarity Lab", ...result.data }),
+        body: JSON.stringify({ program: "Clarity Lab", ...result.data, website }),
       });
       const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (!res.ok || body?.ok !== true) {
@@ -536,6 +538,10 @@ const ClarityLab = () => {
                 <CardContent className="p-8 md:p-10">
                   {hasProgrammes && <ProgrammeCarousel programmes={programmes} />}
                   <form onSubmit={handleSubmit} className="space-y-6" hidden={hasProgrammes}>
+                    <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                      <label htmlFor="website">Leave this field empty</label>
+                      <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+                    </div>
                     <div className="space-y-2">
                       <Label htmlFor="fullName">Full Name *</Label>
                       <Input id="fullName" name="fullName" required maxLength={120} />
