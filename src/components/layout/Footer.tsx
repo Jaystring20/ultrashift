@@ -159,6 +159,12 @@ export function Footer() {
             </p>
             <div className="flex items-center gap-6 text-sm">
               <Link
+                to="/clarity-lab/sign-in?next=/clarity-lab/admin"
+                className="text-primary-foreground/50 hover:text-primary-foreground transition-colors"
+              >
+                Clarity Lab admin
+              </Link>
+              <Link
                 to="/privacy"
                 className="text-primary-foreground/50 hover:text-primary-foreground transition-colors"
               >
