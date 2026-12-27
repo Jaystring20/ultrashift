@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,7 +24,17 @@ type EmailValues = z.infer<typeof emailSchema>;
 type PasswordValues = z.infer<typeof passwordSchema>;
 type Mode = "password" | "link" | "reset";
 
+// Only allow in-app Clarity Lab paths as the destination after sign-in.
+function safeNext(value: string | null): string {
+  if (value && value.startsWith("/clarity-lab") && !value.startsWith("//") && !value.includes("\\")) {
+    return value;
+  }
+  return "/clarity-lab/dashboard";
+}
+
 export default function ClarityLogin() {
+  const [searchParams] = useSearchParams();
+  const next = safeNext(searchParams.get("next"));
   const [mode, setMode] = useState<Mode>("password");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [checking, setChecking] = useState(true);
@@ -78,7 +88,7 @@ export default function ClarityLogin() {
     const { error } = await supabase.auth.signInWithOtp({
       email: values.email,
       options: {
-        emailRedirectTo: `${window.location.origin}/clarity-lab/dashboard`,
+        emailRedirectTo: `${window.location.origin}${next}`,
         shouldCreateUser: false,
       },
     });
@@ -108,7 +118,7 @@ export default function ClarityLogin() {
   };
 
   if (checking) return null;
-  if (signedIn) return <Navigate to="/clarity-lab/dashboard" replace />;
+  if (signedIn) return <Navigate to={next} replace />;
 
   return (
     <Layout>
