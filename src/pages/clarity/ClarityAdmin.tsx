@@ -7,6 +7,7 @@ import { z } from "zod";
 import { openReceipt, receiptLinkFor } from "@/lib/clarity/receipts";
 import PaymentSettingsCard from "@/components/clarity/PaymentSettingsCard";
 import AdminsCard from "@/components/clarity/AdminsCard";
+import DeleteAccountCard from "@/components/clarity/DeleteAccountCard";
 import AiConnectionTest from "@/components/clarity/AiConnectionTest";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -291,6 +292,7 @@ export default function ClarityAdmin() {
 
               {view === "settings" && <PaymentSettingsCard />}
               {view === "settings" && <AdminsCard />}
+              {view === "settings" && <DeleteAccountCard />}
               {view === "settings" && <AiConnectionTest />}
               {pageError && <p className="text-sm text-destructive">{pageError}</p>}
 
