@@ -70,8 +70,8 @@ export default function DeleteAccountCard() {
         <div>
           <h2 className="text-xl mb-1">Delete a participant account</h2>
           <p className="text-sm text-muted-foreground">
-            Removes the sign-in, cohort memberships, entries, progress, enrolment and receipts. Use this
-            for test accounts. Admin accounts must be removed from the admin team first.
+            Removes the sign-in and cohort access. Entries and progress are archived for records, and the
+            enrolment and receipts are kept. Admin accounts must be removed from the admin team first.
           </p>
         </div>
         <form onSubmit={form.handleSubmit(onDelete)} className="grid gap-4 sm:grid-cols-3" noValidate>
