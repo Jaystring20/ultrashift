@@ -327,3 +327,34 @@ export async function updatePromo(input: {
   });
   if (error) throw error;
 }
+
+// ---- Admin management (super admin only for changes) ----
+
+export interface AdminMember {
+  user_id: string;
+  email: string;
+  role: "super_admin" | "admin";
+  created_at: string;
+}
+
+export async function isSuperAdmin(): Promise<boolean> {
+  const { data, error } = await supabase.rpc("is_super_admin");
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function listAdmins(): Promise<AdminMember[]> {
+  const { data, error } = await supabase.rpc("admin_list_admins");
+  if (error) throw error;
+  return (data ?? []) as AdminMember[];
+}
+
+export async function addAdminByEmail(email: string, role: "super_admin" | "admin"): Promise<void> {
+  const { error } = await supabase.rpc("admin_add_admin", { p_email: email.trim(), p_role: role });
+  if (error) throw error;
+}
+
+export async function setAdminRole(userId: string, role: "super_admin" | "admin" | "remove"): Promise<void> {
+  const { error } = await supabase.rpc("admin_set_admin", { p_user: userId, p_role: role });
+  if (error) throw error;
+}
