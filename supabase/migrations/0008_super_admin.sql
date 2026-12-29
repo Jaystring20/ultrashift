@@ -66,6 +66,10 @@ begin
 
   if p_role = 'remove' then
     if p_user = auth.uid() then raise exception 'You cannot remove yourself.'; end if;
+    if exists (select 1 from public.admins where user_id = p_user and role = 'super_admin')
+       and not exists (select 1 from public.admins where role = 'super_admin' and user_id <> p_user) then
+      raise exception 'At least one super admin must remain';
+    end if;
     delete from public.admins where user_id = p_user;
     return;
   end if;
