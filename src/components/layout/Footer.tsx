@@ -106,6 +106,15 @@ export function Footer() {
               </li>
               <li>
                 <a
+                  href="mailto:admin@ultrashiftltd.com"
+                  className="flex items-start gap-3 text-primary-foreground/70 hover:text-primary-foreground transition-all duration-300 text-sm group"
+                >
+                  <Mail className="h-5 w-5 flex-shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
+                  <span>admin@ultrashiftltd.com</span>
+                </a>
+              </li>
+              <li>
+                <a
                   href="tel:+2348035824748"
                   className="flex items-start gap-3 text-primary-foreground/70 hover:text-primary-foreground transition-all duration-300 text-sm group"
                 >
