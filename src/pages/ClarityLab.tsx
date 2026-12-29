@@ -214,13 +214,13 @@ const ClarityLab = () => {
           name="description"
           content="A 4-week group coaching experience to help you gain clarity in vision, communication, execution and decision-making. Hosted by Dotun Oyawoye."
         />
-        <link rel="canonical" href="https://ultrashift.lovable.app/clarity-lab" />
+        <link rel="canonical" href="https://www.ultrashiftltd.com/clarity-lab" />
         <meta property="og:title" content="Clarity Lab with Dotun Oyawoye" />
         <meta
           property="og:description"
           content="Gain Clarity. Build Momentum. Design Your Best Life. A 4-week group coaching experience by Ultrashift."
         />
-        <meta property="og:url" content="https://ultrashift.lovable.app/clarity-lab" />
+        <meta property="og:url" content="https://www.ultrashiftltd.com/clarity-lab" />
         <meta property="og:type" content="website" />
         <script type="application/ld+json">
           {JSON.stringify({
@@ -232,7 +232,7 @@ const ClarityLab = () => {
             provider: {
               "@type": "Organization",
               name: "Ultrashift Limited",
-              sameAs: "https://ultrashift.lovable.app",
+              sameAs: "https://www.ultrashiftltd.com",
             },
             instructor: { "@type": "Person", name: "Dotun Oyawoye" },
             ...(programmes[0]
