@@ -8,6 +8,7 @@ import { openReceipt, receiptLinkFor } from "@/lib/clarity/receipts";
 import PaymentSettingsCard from "@/components/clarity/PaymentSettingsCard";
 import AdminsCard from "@/components/clarity/AdminsCard";
 import DeleteAccountCard from "@/components/clarity/DeleteAccountCard";
+import EnquiriesCard from "@/components/clarity/EnquiriesCard";
 import AiConnectionTest from "@/components/clarity/AiConnectionTest";
 import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -88,7 +89,7 @@ export default function ClarityAdmin() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string, string>>({});
-  const [view, setView] = useState<"participants" | "add" | "programmes" | "promos" | "settings">("participants");
+  const [view, setView] = useState<"participants" | "add" | "programmes" | "promos" | "settings" | "enquiries">("participants");
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -276,6 +277,7 @@ export default function ClarityAdmin() {
                     ["programmes", "Programmes"],
                     ["promos", "Promo codes"],
                     ["settings", "Payment settings"],
+                    ["enquiries", "Enquiries"],
                   ] as const
                 ).map(([key, label]) => (
                   <Button
@@ -293,6 +295,7 @@ export default function ClarityAdmin() {
               {view === "settings" && <PaymentSettingsCard />}
               {view === "settings" && <AdminsCard />}
               {view === "settings" && <DeleteAccountCard />}
+              {view === "enquiries" && <EnquiriesCard />}
               {view === "settings" && <AiConnectionTest />}
               {pageError && <p className="text-sm text-destructive">{pageError}</p>}
 
