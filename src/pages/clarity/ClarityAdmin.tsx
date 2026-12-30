@@ -273,11 +273,11 @@ export default function ClarityAdmin() {
                 {(
                   [
                     ["participants", "Participants"],
+                    ["enquiries", "Enquiries"],
                     ["add", "Add participant"],
                     ["programmes", "Programmes"],
                     ["promos", "Promo codes"],
-                    ["settings", "Payment settings"],
-                    ["enquiries", "Enquiries"],
+                    ["settings", "Settings"],
                   ] as const
                 ).map(([key, label]) => (
                   <Button
