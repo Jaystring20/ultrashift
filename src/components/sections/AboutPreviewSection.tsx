@@ -36,7 +36,7 @@ export function AboutPreviewSection() {
             </p>
 
             <p className="text-muted-foreground mb-8 leading-relaxed">
-              Founded by Dotun Oyewoye, our approach combines strategic expertise with a 
+              Founded by Dotun Oyawoye, our approach combines strategic expertise with a 
               deep commitment to understanding each client's unique challenges and aspirations. 
               We don't just offer advice—we partner with you to implement lasting change.
             </p>
@@ -70,7 +70,7 @@ export function AboutPreviewSection() {
             <div className="relative aspect-[3/4] rounded-3xl overflow-hidden shadow-elegant">
               <img 
                 src={dotunImage} 
-                alt="Dotun Oyewoye - Founder & CEO of Ultrashift Limited"
+                alt="Dotun Oyawoye - Founder & CEO of Ultrashift Limited"
                 className="w-full h-full object-cover object-top transition-transform duration-700 hover:scale-105"
               />
               
@@ -80,7 +80,7 @@ export function AboutPreviewSection() {
               {/* Name card overlay */}
               <div className="absolute bottom-0 left-0 right-0 p-6">
                 <div className="glass-card-strong backdrop-blur-md rounded-2xl p-5 border border-border/50 bg-background/90">
-                  <p className="font-heading font-bold text-xl text-foreground">Dotun Oyewoye</p>
+                  <p className="font-heading font-bold text-xl text-foreground">Dotun Oyawoye</p>
                   <p className="text-muted-foreground text-sm mt-1">Founder & CEO</p>
                 </div>
               </div>
