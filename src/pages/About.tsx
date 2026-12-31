@@ -99,14 +99,14 @@ const About = () => {
               <div className="aspect-[4/5] rounded-3xl overflow-hidden glass-panel p-2">
                 <img 
                   src={dotunImage} 
-                  alt="Dotun Oyewoye - Founder & CEO of Ultrashift Limited"
+                  alt="Dotun Oyawoye - Founder & CEO of Ultrashift Limited"
                   className="w-full h-full object-cover object-top rounded-2xl"
                 />
               </div>
               
               {/* Name card overlay */}
               <div className="absolute bottom-8 left-8 right-8 glass-card-strong rounded-2xl p-5">
-                <p className="font-bold text-xl mb-1">Dotun Oyewoye</p>
+                <p className="font-bold text-xl mb-1">Dotun Oyawoye</p>
                 <p className="text-muted-foreground">Founder & CEO</p>
               </div>
 
@@ -126,7 +126,7 @@ const About = () => {
                 <span className="text-sm font-medium">Meet the Founder</span>
               </div>
 
-              <h2 className="mb-6">Dotun Oyewoye</h2>
+              <h2 className="mb-6">Dotun Oyawoye</h2>
               
               <p className="text-lg text-muted-foreground mb-6 leading-relaxed">
                 With over 15 years of experience spanning corporate leadership, strategic consulting, 
